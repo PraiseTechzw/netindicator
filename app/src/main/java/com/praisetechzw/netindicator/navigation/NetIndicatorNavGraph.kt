@@ -14,8 +14,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.praisetechzw.netindicator.navigation.components.NavMotionTokens
 import com.praisetechzw.netindicator.navigation.components.TabScrollRegistry
+import com.praisetechzw.netindicator.ui.about.AboutScreen
 import com.praisetechzw.netindicator.ui.dashboard.DashboardScreen
 import com.praisetechzw.netindicator.ui.diagnostics.DiagnosticsScreen
+import com.praisetechzw.netindicator.ui.help.HelpScreen
 import com.praisetechzw.netindicator.ui.history.HistoryScreen
 import com.praisetechzw.netindicator.ui.settings.SettingsScreen
 import com.praisetechzw.netindicator.ui.stats.StatsScreen
@@ -79,6 +81,7 @@ fun NetIndicatorNavGraph(
         composable(Screen.Usage.route) {
             UsageScreen(
                 listState = scrollRegistry.usageListState,
+                reducedMotion = reducedMotion,
                 onNavigateToHistory = {
                     navController.navigate(Screen.History.route)
                 }
@@ -96,6 +99,12 @@ fun NetIndicatorNavGraph(
                 reducedMotion = reducedMotion,
                 onNavigateToDiagnostics = {
                     navController.navigate(Screen.Diagnostics.route)
+                },
+                onNavigateToHelp = {
+                    navController.navigate(Screen.Help.route)
+                },
+                onNavigateToAbout = {
+                    navController.navigate(Screen.About.route)
                 }
             )
         }
@@ -120,6 +129,30 @@ fun NetIndicatorNavGraph(
             HistoryScreen(
                 listState = scrollRegistry.historyListState,
                 onNavigateBack = { navController.navigateUp() }
+            )
+        }
+        composable(
+            route = Screen.About.route,
+            enterTransition = { detailEnter },
+            exitTransition = { detailExit },
+            popEnterTransition = { tabEnter },
+            popExitTransition = { detailExit }
+        ) {
+            AboutScreen(
+                onNavigateBack = { navController.navigateUp() }
+            )
+        }
+        composable(
+            route = Screen.Help.route,
+            enterTransition = { detailEnter },
+            exitTransition = { detailExit },
+            popEnterTransition = { tabEnter },
+            popExitTransition = { detailExit }
+        ) {
+            HelpScreen(
+                onNavigateBack = { navController.navigateUp() },
+                onNavigateToDiagnostics = { navController.navigate(Screen.Diagnostics.route) },
+                onNavigateToAbout = { navController.navigate(Screen.About.route) }
             )
         }
     }

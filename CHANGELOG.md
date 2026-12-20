@@ -7,27 +7,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [1.1.0] - 2026-12-20
 
 ### Added
-- **Customizable Status Bar Speed Indicators**: 5 selectable live status bar icon styles (`Pill Badge`, `Stacked`, `Pulse Bars`, `Dual Split`, `Minimal Arc`) rendered dynamically in `NetPulseNotificationManager`.
-- **Interactive Status Bar Designer**: Live simulated dark status bar preview card inside Settings with style selectors, readout mode chips (`Upload & Download`, `Download Only`, `Upload Only`, `Combined Total`), and an offline auto-hide toggle.
-- **Rich Notification Controls**: Added `Today <bytes>` cumulative usage subtext and a quick **Stop** notification action (`ACTION_STOP`).
-- **Live Throughput Animations**: Added staggered reveal animations, animated telemetry digits, and a live 28-sample rolling throughput waveform sparkline on the Dashboard (all Reduce Motion–aware).
-- **10-Pattern Navigation System**: Floating neumorphic pill bottom bar that shrinks on scroll, tap-to-top, per-tab scroll and filter memory, Focus Mode screens (`Diagnostics` and `History`), paired animated icons, live diagnostic issue badges, long-press shortcuts with TalkBack custom actions, collapsing `LargeTopAppBar` titles, predictive back support, and subtle haptics.
-- **Dual-Mode Neumorphic Redesign**: Full matte ceramic light theme (`#E6ECF2`) and machined slate dark theme (`#1E242D`) with hardware-safe dual shadows, custom neumorphic controls, and bundled **Plus Jakarta Sans** + **JetBrains Mono** fonts.
-- **Custom App Icon & Splash Screen**: Adaptive neumorphic launcher icon with monochrome themed variant, multi-density PNG/round PNG icons, refined status notification icon, and theme-aware AndroidX SplashScreen.
-- **GitHub Documentation & Community Templates**: Added comprehensive `README.md` with showcase visuals, `CONTRIBUTING.md`, `SECURITY.md`, `LICENSE`, issue templates, and PR template.
+- **Automated GitHub CI & Release Workflows**: Added `.github/workflows/android-ci.yml` (PR builds & unit tests) and `.github/workflows/android-release.yml` (automatic Git tagging, commit-based release notes, SHA-256 checksums, and downloadable APK publishing on every sync/push or `v*` tag).
+- **Interactive Neumorphic Charts**:
+  - Animated **Wi-Fi vs. Mobile Donut ring** and **7-day stacked traffic bar chart** on **Data Usage**.
+  - Interactive **Download vs. Upload dual bar chart** and smooth cubic-Bézier **Ping Latency trend line** on **Statistics**.
+  - Mini Wi-Fi/Mobile split bar inside **Dashboard → Today's Usage**.
+- **New Focus Mode Pages**:
+  - **About & Developer (`AboutScreen`)** crediting **Praise Masunga** (`PraiseTechzw`) with direct WhatsApp chat (`+263 78 622 3289`), copy number, GitHub link, and local-first privacy card.
+  - **Help & FAQ (`HelpScreen`)** with expandable accordions explaining Android status-bar placement, Compact Mode, battery saving, offline hiding, and privacy.
+- **Compact Mode & Eco Battery Controls**:
+  - **Compact Mode** (enabled by default) renders a single slim quiet line in the notification shade.
+  - **Pause When Screen Off** (enabled by default) halts polling and redraws while locked.
+  - Selectable **Speed Refresh Rate** (`1s Fast` / `2s Eco` / `3s Ultra`).
+- **Standard Native Material 3 App Parts**:
+  - Confirmation **Action Sheets** with Grabber before clearing all data or event logs.
+  - Snapping **Picker Wheel** bottom sheets paired with accessible M3 **Sliders** for Polling Interval and Data Retention.
+  - Live **Search bar**, filter chips, and three-dot **Overflow menu** on **Event Log**.
+  - Persistent actionable **Banners** on **Dashboard** (replacing repeated runtime permission modals).
+  - Day-detail **Bottom Sheet** with Grabber on **Data Usage**.
+  - Expandable troubleshooting **Accordions** on **System Diagnostics** and contextual **Tooltips**.
+- **Customizable Status Bar Speed Indicators**: 5 selectable styles (`Pill`, `Stacked`, `Bars`, `Split`, `Arc`) with live preview designer in **Settings**.
+- **Custom App Icon, Splash Screen & Neumorphic Redesign**: Adaptive + monochrome launcher icon, light/dark SplashScreen, matte ceramic light & machined slate dark themes, and bundled `Plus Jakarta Sans` + `JetBrains Mono` fonts.
 
 ### Fixed
-- Eliminated duplicate Flow collector leaks in `NetPulseService` by properly scoping and canceling watcher jobs.
-- Added sleep/wake delta spike guard (`> 10 GB`) inside `TrafficStatsNetworkMonitor`.
-- Added idempotent registration/unregistration guard in `NetworkStateDetector` to prevent duplicate `NetworkCallback` exceptions.
-- Fixed `NetworkState` mapping for VPN transitions and persisted real network transitions and periodic active traffic snapshots into Room for `History` and `Stats`.
-- Resolved `StatsScreen` uptime progress calculation type mismatch and `navigation-compose` transition compatibility on API 24–35.
+- Eliminated `system_server` CPU spikes and RAM churn by reusing a single `96×96` bitmap/paint buffer and diff-checking notification updates before calling `notify()`.
+- Fixed stuck/zero speed readings by resetting `TrafficStats` baselines only on real network transitions instead of every callback emission.
+- Prevented secondary network flaps from hiding active Wi-Fi/Cellular indicators by always evaluating `activeNetwork`.
+- Fixed offline indicator hiding with a silent `IMPORTANCE_MIN` channel (eliminating empty white boxes/circles) and instant recovery on reconnect.
+- Stopped phantom offline usage accumulation, fixed midnight rollover for `Today's Usage`, added spike/sleep-gap guards, and tracked mobile/hotspot deltas separately.
+- Fixed coroutine scope leaks in `BootReceiver`, guarded Android 12+ background foreground-service launches in `ServiceController`, added clean teardown in `NetPulseService.onDestroy()`, and preserved background monitoring on Recents swipe-away.
+- Corrected icons across **Dashboard** (`VPN`), **Diagnostics** (`Memory` + dynamic sensor icon), **Event Log** (per-network leading icons), **Settings**, and tab long-press shortcuts.
 
 ### Changed
 - Renamed launcher label from `My Application` to `NetPulse`.
-- Removed Windows-specific `org.gradle.java.home` path from `gradle.properties` for portable builds.
+- Removed Windows-specific `org.gradle.java.home` path from `gradle.properties` for portable CI/local builds.
 
 ## [1.0.0] - Initial Import
 
 ### Added
-- Baseline `PraiseTechzw/netindicator` Android project with Kotlin, Jetpack Compose, Hilt, Room, DataStore, `TrafficStats` engine, foreground service, Dashboard, Usage, Stats, Diagnostics, History, and Settings screens.
+- Baseline `PraiseTechzw/netindicator` Android project with Kotlin, Jetpack Compose, Hilt, Room, DataStore, `TrafficStats` engine, foreground service, and core screens.

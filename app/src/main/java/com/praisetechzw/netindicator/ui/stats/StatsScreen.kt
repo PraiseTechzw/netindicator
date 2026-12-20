@@ -30,9 +30,11 @@ import com.praisetechzw.netindicator.navigation.components.CollapsingTabScaffold
 import com.praisetechzw.netindicator.navigation.components.LocalFloatingBarBottomPadding
 import com.praisetechzw.netindicator.ui.components.NeumorphicCard
 import com.praisetechzw.netindicator.ui.components.NeumorphicInsetWell
+import com.praisetechzw.netindicator.ui.components.NeumorphicLatencyLineChart
 import com.praisetechzw.netindicator.ui.components.NeumorphicMetricTile
 import com.praisetechzw.netindicator.ui.components.NeumorphicProgressBar
 import com.praisetechzw.netindicator.ui.components.NeumorphicSegmentedChip
+import com.praisetechzw.netindicator.ui.components.NeumorphicSpeedBarChart
 import com.praisetechzw.netindicator.ui.theme.SignalBad
 import com.praisetechzw.netindicator.ui.theme.SignalExcellent
 import com.praisetechzw.netindicator.ui.theme.SignalFair
@@ -101,6 +103,15 @@ fun StatsScreen(
                     item {
                         GlobalStatsCard(stats, selectedRange)
                     }
+                }
+            }
+
+            if (dailyUsage.isNotEmpty()) {
+                item {
+                    NeumorphicSpeedBarChart(days = dailyUsage)
+                }
+                item {
+                    NeumorphicLatencyLineChart(days = dailyUsage)
                 }
             }
 

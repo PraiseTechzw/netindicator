@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.SignalCellular4Bar
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VpnLock
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.MaterialTheme
@@ -70,13 +71,16 @@ import com.praisetechzw.netindicator.ui.components.NeumorphicInsetWell
 import com.praisetechzw.netindicator.ui.components.NeumorphicMetricTile
 import com.praisetechzw.netindicator.ui.components.NeumorphicPulseDot
 import com.praisetechzw.netindicator.ui.components.NeumorphicSpeedGauge
+import com.praisetechzw.netindicator.ui.components.NeumorphicSplitBar
 import com.praisetechzw.netindicator.ui.components.NeumorphicStaggeredReveal
 import com.praisetechzw.netindicator.ui.components.NeumorphicThroughputWave
 import com.praisetechzw.netindicator.ui.components.StatusBanner
+import com.praisetechzw.netindicator.ui.theme.MobileAccent
 import com.praisetechzw.netindicator.ui.theme.SignalBad
 import com.praisetechzw.netindicator.ui.theme.SignalExcellent
 import com.praisetechzw.netindicator.ui.theme.SignalFair
 import com.praisetechzw.netindicator.ui.theme.TelemetryMediumStyle
+import com.praisetechzw.netindicator.ui.theme.WifiAccent
 import com.praisetechzw.netindicator.utils.FormatUtils
 
 @Composable
@@ -297,11 +301,12 @@ private fun ConnectionStatusCard(
         label = "status_color"
     )
 
-    val adapterIcon = when {
-        state == NetworkState.WIFI -> Icons.Filled.Wifi
-        state == NetworkState.DISCONNECTED -> Icons.Filled.WifiOff
-        state.name.contains("MOBILE") || state.name.contains("CELL") -> Icons.Filled.SignalCellular4Bar
-        else -> Icons.Filled.SettingsEthernet
+    val adapterIcon = when (state) {
+        NetworkState.WIFI -> Icons.Filled.Wifi
+        NetworkState.VPN -> Icons.Filled.VpnLock
+        NetworkState.MOBILE_DATA -> Icons.Filled.SignalCellular4Bar
+        NetworkState.DISCONNECTED -> Icons.Filled.WifiOff
+        NetworkState.UNKNOWN -> Icons.Filled.SettingsEthernet
     }
 
     NeumorphicCard(
@@ -371,6 +376,8 @@ private fun ConnectionStatusCard(
 
 @Composable
 private fun DailyUsageCard(usagePattern: DailyUsageSummary?) {
+    val wifiTotal = (usagePattern?.wifiRxBytes ?: 0L) + (usagePattern?.wifiTxBytes ?: 0L)
+    val mobileTotal = (usagePattern?.mobileRxBytes ?: 0L) + (usagePattern?.mobileTxBytes ?: 0L)
     val totalFormatted = if (usagePattern == null) "0 B"
     else FormatUtils.formatBytes(usagePattern.totalDownloadBytes + usagePattern.totalUploadBytes)
 
@@ -379,45 +386,56 @@ private fun DailyUsageCard(usagePattern: DailyUsageSummary?) {
         cornerRadius = 24.dp,
         contentPadding = 18.dp
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NeumorphicIconWell(
-                    icon = Icons.Default.DataUsage,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    size = 46.dp,
-                    iconSize = 22.dp,
-                    inset = true
-                )
-                Spacer(Modifier.width(14.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Today's Usage",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NeumorphicIconWell(
+                        icon = Icons.Default.DataUsage,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        size = 46.dp,
+                        iconSize = 22.dp,
+                        inset = true
                     )
+                    Spacer(Modifier.width(14.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Today's Usage",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Wi-Fi ${FormatUtils.formatBytes(wifiTotal)} • Cell ${FormatUtils.formatBytes(mobileTotal)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                NeumorphicInsetWell(
+                    cornerRadius = 14.dp,
+                    depth = 2.5.dp,
+                    blur = 5.dp,
+                    contentPadding = 0.dp
+                ) {
                     Text(
-                        text = "Wi-Fi + Cellular combined",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = totalFormatted,
+                        style = TelemetryMediumStyle,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                 }
             }
-
-            NeumorphicInsetWell(
-                cornerRadius = 14.dp,
-                depth = 2.5.dp,
-                blur = 5.dp,
-                contentPadding = 0.dp
-            ) {
-                Text(
-                    text = totalFormatted,
-                    style = TelemetryMediumStyle,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            if (wifiTotal + mobileTotal > 0L) {
+                NeumorphicSplitBar(
+                    wifiBytes = wifiTotal,
+                    mobileBytes = mobileTotal,
+                    wifiColor = WifiAccent,
+                    mobileColor = MobileAccent,
+                    height = 7.dp
                 )
             }
         }

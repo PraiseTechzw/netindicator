@@ -4,29 +4,53 @@
 
 # NetPulse
 
-**A tactile, neumorphic Android network speed monitor with customizable status bar indicators, real-time throughput waveforms, and local-only usage analytics.**
+**A lightweight, ad-free, neumorphic Android network speed monitor with customizable status bar indicators, interactive charts, Eco screen-off mode, and local-only usage analytics.**
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-BOM_2024.09-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
-![Material 3](https://img.shields.io/badge/Material_3-Neumorphic-00BFA5?style=for-the-badge)
-![Min SDK](https://img.shields.io/badge/Min_SDK-24_(Android_7.0)-3DDC84?style=for-the-badge&logo=android&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+<p>
+  <a href="https://github.com/PraiseTechzw/netindicator/releases/latest">
+    <img src="https://img.shields.io/badge/Download_APK-Latest_Release-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" />
+  </a>
+  <a href="https://github.com/PraiseTechzw/netindicator/releases">
+    <img src="https://img.shields.io/github/v/release/PraiseTechzw/netindicator?style=for-the-badge&label=Release&color=00BFA5" alt="Latest Release" />
+  </a>
+  <a href="https://github.com/PraiseTechzw/netindicator/releases">
+    <img src="https://img.shields.io/github/downloads/PraiseTechzw/netindicator/total?style=for-the-badge&label=Downloads&color=4285F4" alt="Total Downloads" />
+  </a>
+</p>
 
-[Features](#-features) • [Status Bar Styles](#-status-bar-indicator-styles) • [Visual Showcase](#-visual-showcase) • [Architecture](#-architecture) • [Build](#-getting-started) • [Permissions](#-permissions) • [Contributing](CONTRIBUTING.md)
+<p>
+  <a href="https://github.com/PraiseTechzw/netindicator/actions/workflows/android-ci.yml">
+    <img src="https://github.com/PraiseTechzw/netindicator/actions/workflows/android-ci.yml/badge.svg" alt="Android CI" />
+  </a>
+  <a href="https://github.com/PraiseTechzw/netindicator/actions/workflows/android-release.yml">
+    <img src="https://github.com/PraiseTechzw/netindicator/actions/workflows/android-release.yml/badge.svg" alt="Android Release" />
+  </a>
+  <img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin" />
+  <img src="https://img.shields.io/badge/Min_SDK-24_(Android_7.0)-3DDC84?logo=android&logoColor=white" alt="Min SDK 24" />
+  <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License" />
+</p>
+
+[Download APK](#-download--install-apk) • [Features](#-features) • [Status Bar Styles](#-status-bar-indicator-styles) • [Visual Showcase](#-visual-showcase) • [Auto Releases](#-automated-github-releases) • [Architecture](#-architecture) • [Build](#-build-from-source) • [Developer](#-developer)
 
 </div>
 
 ---
 
-## ✨ Overview
+## 📥 Download & Install APK
 
-**NetPulse** (`com.praisetechzw.netindicator`) keeps your live download and upload speed visible at a glance right in the Android status bar, paired with a calm, ceramic-styled **Neumorphic** dashboard in both light and dark modes. Everything runs locally on your device using Android's `TrafficStats`, Room, and Jetpack DataStore—no accounts, no cloud sync, and no external telemetry.
+1. Open the [**Latest Release page**](https://github.com/PraiseTechzw/netindicator/releases/latest).
+2. Under **Assets**, download **`NetPulse-v*.apk`** (plus optional `.sha256` checksum file).
+3. Tap the downloaded APK on your Android phone (**Android 7.0 / API 24 or newer**).
+4. If Android asks, allow installs from your browser or file manager.
+5. Open **NetPulse**, allow notification permission once, and your live speed appears immediately.
+
+> **100% Free & Ad-Free** — No ads, no pop-up spam, no account required, and no cloud telemetry.
 
 ---
 
 ## 🎨 Visual Showcase
 
-> *Note: The images below are generated UI concept/showcase renders illustrating NetPulse's matte ceramic light theme, dual-shadow neumorphic depth, and dark machined-slate appearance.*
+> *Note: The images below are UI concept/showcase renders illustrating NetPulse's matte ceramic light theme, dual-shadow neumorphic depth, and dark machined-slate appearance.*
 
 | Dashboard (Light) | Data Usage (Light) | Status Bar & Settings (Dark) |
 | :---: | :---: | :---: |
@@ -34,172 +58,139 @@
 
 ---
 
-## 🚀 Features
+## ✨ Features
 
-### 📊 Live Network Telemetry
-- **Real-time Speed Engine**: Samples device traffic via `TrafficStats` with guards against sleep/wake delta spikes (`> 10 GB` delta filtering).
-- **Rolling Throughput Waveform**: Smooth, live-updating sparkline tracking the latest 28 real throughput samples plus session peak speed.
-- **Persistent Foreground Service**: Automatically tracks network transitions (`Wi-Fi`, `Mobile Data`, `VPN`, `Disconnected`), persists snapshots every 30 seconds of active traffic, and provides a one-tap **Stop** action directly from the notification shade.
-- **Boot Auto-Start**: Optional `BroadcastReceiver` to resume monitoring after device reboot.
+### ⚡ Low-CPU, Battery-Friendly Speed Engine
+- **Zero Per-Second Buffer Churn**: Reuses a single `96×96` `Bitmap`, `Canvas`, `Paint` set, and `Typeface` instead of reallocating every tick.
+- **Smart Binder Diff-Checking**: Skips `NotificationManager.notify()` whenever the speed, icon, or readout hasn't changed—eliminating `system_server` CPU spikes and overheating.
+- **Automatic Screen-Off Pause**: Stops polling and redraws while your phone is locked (default ON), resuming immediately with clean baselines on unlock.
+- **Selectable Refresh Rates**: Choose between **`1s Fast`**, **`2s Eco`**, and **`3s Ultra`** directly in Settings.
+- **Accurate Offline & Hotspot Tracking**: Never logs phantom data when offline, tracks mobile vs. Wi-Fi deltas accurately across tethering/hotspots, resets cleanly at midnight, and survives Recents swipe-away via `START_STICKY`.
 
-### 🎯 Customizable Status Bar & Notification
-- **Live Designer Preview**: Interactive dark status bar simulator right inside **Settings** so you can preview every style before switching.
-- **Flexible Readout Modes**: Choose between Upload & Download, Download Only, Upload Only, or Combined Total speed.
-- **Offline Auto-Hide**: Option to hide the persistent status bar speed badge when disconnected to keep your status bar quiet.
-- **Rich Notification Details**: Shows live speeds, optional detailed breakdown, and today's cumulative usage subtext (`Today <bytes>`).
+### 🎯 Customizable Status Bar & Compact Mode
+- **Compact Mode (Default ON)**: Keeps the notification shade to a single slim, quiet line (`↓ 1.2 MB/s  ↑ 240 KB/s  •  142 MB`) with no auto-expanded dropdown clutter.
+- **True Hide When Offline**: Uses a silent `IMPORTANCE_MIN` channel when disconnected (no stuck white box or empty circle) and immediately restores on reconnect.
+- **Live Designer Preview**: Interactive dark status bar simulator right inside **Settings** with 5 indicator styles and 4 readout modes (`Down + Up`, `Total`, `Down`, `Up`).
+- **Android OS Transparency**: Built-in Help & FAQ clearly explains Android's left-side icon rule and foreground notification requirement.
 
-### 🧭 Thoughtful Navigation (10 Native Patterns)
-- **Floating Neumorphic Pill Bar**: Shrinks cleanly on scroll down (`70.dp → 54.dp`) and expands back the moment you scroll up.
-- **Tap to Top**: Tapping the active tab smoothly scrolls back to the top of its screen.
-- **Per-Tab State Memory**: Every tab remembers its scroll position, range filters (`7 / 14 / 30` days), and view state.
-- **Focus Mode Routes**: **Diagnostics** and **Event History** hide the bottom tab bar and display a raised neumorphic Back medallion so you can focus without distractions.
-- **Animated Paired Icons**: Crisp `Outlined → Filled` icon transitions with gentle spring feedback.
-- **Meaningful Badges**: Displays a live badge count for active diagnostic issues (notification permission / battery optimization) and clears once reviewed.
-- **Long-Press Shortcuts**: Press and hold tabs for quick contextual actions (also exposed as TalkBack custom actions).
-- **Collapsing Large Titles**: Material 3 `LargeTopAppBar` with `exitUntilCollapsedScrollBehavior` across root tabs.
-- **Predictive Back Support**: Enabled via `android:enableOnBackInvokedCallback="true"` with smooth pop transitions.
-- **Reduce Motion & Haptics**: Live `ContentObserver` monitoring `ANIMATOR_DURATION_SCALE` honors system Reduce Motion settings across all 180–300 ms animations, paired with subtle tab-change haptics.
+### 📊 Interactive Neumorphic Charts
+- **Dashboard**: Sculpted live speed gauge, animated metric tiles, mini Wi-Fi/Mobile split bar, and a 28-sample rolling throughput waveform sparkline.
+- **Data Usage**: Animated **Wi-Fi vs. Mobile Donut ring**, interactive **7-day stacked traffic bar chart**, and day-detail **Bottom Sheet with Grabber** when tapping any history row.
+- **Statistics**: Range selector (`7d / 14d / 30d`), interactive **Download vs. Upload dual bar chart**, and smooth cubic-Bézier **Ping Latency trend line**.
 
-### 💎 Dual-Mode Neumorphism & Branding
-- **Matte Ceramic Light (`#E6ECF2`) & Machined Slate Dark (`#1E242D`)**: Dual-shadow raised cards, carved inset wells, tactile sliders, segmented chips, and hardware-safe `BlurMaskFilter` depth on API 24+.
-- **Bundled Typography**: Ships locally with **Plus Jakarta Sans** for clean UI hierarchy and **JetBrains Mono** for rock-steady tabular telemetry digits.
-- **Adaptive Launcher Icon & Splash Screen**: Custom neumorphic adaptive icon with monochrome themed icon support, multi-density PNGs, and a theme-aware AndroidX SplashScreen.
-
-### 🗄️ Local History & Analytics
-- **Daily Usage Breakdown**: Track Wi-Fi vs. mobile usage over time with Room persistence.
-- **Statistics & Uptime**: Inspect 7-, 14-, and 30-day averages, peaks, and uptime percentages.
-- **Event History Log**: Inspect recorded network state transitions and active traffic snapshots.
-- **Diagnostics Center**: Guided checks for notifications permission and battery optimization exemptions.
+### 🧭 Polished Navigation & Standard Native Controls
+- **Floating Neumorphic Pill Bar**: 4 root tabs that shrink on scroll, tap-to-top, remember scroll/filter state, animate paired icons, show diagnostic issue badges, and fire light haptics.
+- **Standard Material 3 Controls**: Confirmation **Action Sheets** (with Grabber) before clearing data, snapping **Picker Wheel** sheets + accessible M3 **Sliders**, live **Search bar** & three-dot **Overflow menu** on Event Log, expandable **Accordions** on Diagnostics & Help, contextual **Tooltips**, and persistent actionable **Banners**.
+- **Focus Mode Pages**: **System Diagnostics**, **Event Log**, **Help & FAQ**, and **About & Developer** hide the bottom tab bar for distraction-free reading.
+- **Dual-Mode Neumorphism & Branding**: Matte ceramic light (`#E6ECF2`) and machined slate dark (`#1E242D`), bundled **Plus Jakarta Sans** + **JetBrains Mono** fonts, custom adaptive/monochrome launcher icon, and theme-aware AndroidX SplashScreen.
 
 ---
 
 ## 📶 Status Bar Indicator Styles
 
-Switch instantly between five bespoke status bar icon renderers from **Settings → Status Bar Designer**:
-
 | Style ID | Label | Visual Style |
 | :--- | :--- | :--- |
-| `PILL_BADGE` | **Pill Badge** | Rounded high-contrast badge with crisp cut-out speed numeral *(default)* |
-| `STACKED` | **Stacked** | Classic two-line numeric value over compact unit (`KB/s`, `MB/s`) |
-| `PULSE_BARS` | **Pulse Bars** | Signal-style vertical activity bars that rise with live throughput |
-| `DUAL_SPLIT` | **Dual Split** | Side-by-side download/upload directional indicator with split balance |
-| `MINIMAL_ARC` | **Minimal Arc** | Sleek radial gauge arc reflecting relative transfer intensity |
+| `PILL_BADGE` | **Pill** | Rounded high-contrast capsule with crisp cut-out numeral *(default)* |
+| `STACKED` | **Stacked** | Classic two-line numeric value over compact unit (`KB`, `MB`) |
+| `PULSE_BARS` | **Bars** | Numeric speed paired with 4 live signal-style activity bars |
+| `DUAL_SPLIT` | **Split** | Side-by-side stacked download (`↓`) and upload (`↑`) micro rows |
+| `MINIMAL_ARC` | **Arc** | Sleek radial NetPulse gauge symbol |
+
+---
+
+## 🤖 Automated GitHub Releases
+
+Every time changes are synced/pushed to `main` (or a `v*` tag is pushed), GitHub Actions automatically:
+
+1. Runs unit tests (`./gradlew testDebugUnitTest`).
+2. Builds the installable APK (`./gradlew assembleDebug`).
+3. Generates a **SHA-256 checksum** file.
+4. Creates and pushes a **Git tag** (e.g. `v1.1.<run_number>`, or your exact `v*` tag).
+5. Generates **Release Notes** from commit history + install instructions.
+6. Publishes a **GitHub Release** marked **Latest** with the APK attached for direct download.
+
+Workflows live in:
+- [`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml) — Pull request build & test verification.
+- [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml) — Automatic tagging, release notes, and downloadable APK publishing.
 
 ---
 
 ## 🏗️ Architecture
-
-NetPulse follows **MVVM + Clean Architecture** with unidirectional data flow using Kotlin Coroutines and `StateFlow`:
 
 ```text
 app/src/main/java/com/praisetechzw/netindicator/
 ├── data/
 │   ├── local/            # Room database, DAOs, entities (DailyUsage, NetworkEvent)
 │   ├── mapper/           # Entity ↔ Domain mappers
-│   ├── preferences/      # DataStore preferences (theme, status bar style, modes)
+│   ├── preferences/      # DataStore preferences (theme, status bar, eco, compact mode)
 │   └── repository/       # NetworkRepositoryImpl
 ├── di/                   # Hilt modules (Database, Engine, Repository)
-├── domain/
-│   ├── model/            # NetworkModels & NetworkState enum
-│   ├── repository/       # NetworkRepository interface
-│   └── usecase/          # GetNetworkStatsUseCase, PruneOldDataUseCase
+├── domain/               # Models, repository contract, use cases
 ├── engine/
-│   ├── service/          # NetPulseService, NetPulseNotificationManager, BootReceiver
+│   ├── service/          # NetPulseService, NetPulseNotificationManager, BootReceiver, ServiceController
 │   ├── NetworkMonitor.kt
 │   ├── NetworkStateDetector.kt
 │   ├── SpeedFormatter.kt
 │   └── TrafficStatsNetworkMonitor.kt
-├── navigation/
-│   ├── components/       # FloatingPillTabBar, TabScrollState, NavigationMotion, Badges
-│   ├── BottomNavItem.kt
-│   ├── NetIndicatorNavGraph.kt
-│   └── Screen.kt
+├── navigation/           # Screen, BottomNavItem, NavGraph, FloatingPillTabBar, Scroll/Badge helpers
 └── ui/
-    ├── components/       # NeumorphicModifiers, Controls, TelemetryVisuals, Animations, PreviewCard
-    ├── dashboard/        # Live gauge, waveform sparkline, speed cards
-    ├── diagnostics/      # Focus Mode health checks
-    ├── history/          # Focus Mode network event log
-    ├── settings/         # Status Bar Designer, theme & service preferences
-    ├── stats/            # 7/14/30-day analytics & uptime
-    ├── theme/            # Color, Type, Theme (LocalNeumorphicColors)
-    └── usage/            # Daily Wi-Fi / Mobile usage breakdowns
+    ├── about/            # About & Developer screen (Praise Masunga)
+    ├── components/       # NeumorphicModifiers, Controls, Charts, Animations, StandardAppParts
+    ├── dashboard/        # Live gauge, waveform, banners, daily split
+    ├── diagnostics/      # Focus Mode expandable permission/battery accordions
+    ├── help/             # Focus Mode FAQ accordions
+    ├── history/          # Focus Mode searchable/filterable Event Log + overflow menu
+    ├── settings/         # Status Bar Designer, Eco controls, Picker Wheels, Action Sheet
+    ├── stats/            # 7/14/30d dual speed bar chart & ping latency trend
+    ├── theme/            # Light/Dark Neumorphic color schemes & bundled fonts
+    └── usage/            # Donut ring, 7d stacked bar chart, day-detail bottom sheet
 ```
-
-### Tech Stack
-- **Language**: Kotlin 2.0.21
-- **UI**: Jetpack Compose (BOM `2024.09.03`), Material 3, AndroidX SplashScreen
-- **Navigation**: Navigation Compose `2.8.1` with Predictive Back
-- **DI**: Dagger Hilt `2.51.1`
-- **Persistence**: Room `2.6.1` (KSP) & Jetpack DataStore Preferences
-- **Concurrency**: Kotlin Coroutines & Flow (`collectAsStateWithLifecycle`)
 
 ---
 
-## 🛠️ Getting Started
-
-### Prerequisites
-- Android Studio Ladybug (or newer) / JDK 17+
-- Android SDK Platform **35** (`minSdk = 24`, `targetSdk = 35`)
-
-### Clone & Build
+## 🛠️ Build From Source
 
 ```bash
 git clone https://github.com/PraiseTechzw/netindicator.git
 cd netindicator
 
-# Build debug APK
-./gradlew assembleDebug
-
 # Run unit tests
 ./gradlew testDebugUnitTest
+
+# Build debug APK
+./gradlew assembleDebug
 ```
 
-### Notes
-- No API keys, Firebase configuration, or `local.properties` secrets are required.
-- All telemetry is measured directly on the device using Android system APIs.
+- Requires **JDK 17+**, **Android SDK 35** (`minSdk = 24`, `targetSdk = 35`).
+- No API keys, Firebase config, or secrets required.
 
 ---
 
 ## 🔐 Permissions
 
-NetPulse adheres to least-privilege principles and only requests permissions needed for real-time monitoring:
-
 | Permission | Type | Purpose |
 | :--- | :--- | :--- |
-| `INTERNET` | Normal | Run user-initiated connectivity/ping diagnostics against the configured host |
+| `INTERNET` | Normal | Run user-initiated connectivity/ping diagnostics |
 | `ACCESS_NETWORK_STATE` | Normal | Detect active Wi-Fi, Mobile Data, VPN, or Disconnected state |
 | `ACCESS_WIFI_STATE` | Normal | Read current Wi-Fi link metadata for dashboard and diagnostics |
-| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | Normal | Keep the live speed monitor running reliably in the status bar |
-| `RECEIVE_BOOT_COMPLETED` | Normal | Optionally restart the speed monitor after device reboot or app update |
-| `POST_NOTIFICATIONS` | Runtime (API 33+) | Display the persistent status bar speed icon and notification |
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | Normal | Keep the live speed monitor running reliably |
+| `RECEIVE_BOOT_COMPLETED` | Normal | Optionally restart monitoring after device reboot or app update |
+| `POST_NOTIFICATIONS` | Runtime (API 33+) | Display the status bar speed icon and notification |
 
-> **Privacy Guarantee**: NetPulse does **not** request location, storage, or contact permissions, and never sends your traffic logs or usage history to any external server.
-
----
-
-## 🗺️ Roadmap
-
-- [ ] Per-app live bandwidth breakdown (with optional Usage Access permission)
-- [ ] Configurable monthly data cap alerts and billing-cycle reset dates
-- [ ] Home screen Glance widget with live throughput mini-sparkline
-- [ ] Export daily usage & event logs to CSV/JSON
+> **Privacy Guarantee**: NetPulse does **not** request location, storage, or contact permissions, contains zero ads or tracking SDKs, and never sends usage history to any external server.
 
 ---
 
-## 🤝 Contributing
+## 👨‍💻 Developer
 
-Contributions, bug reports, and UI polish ideas are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
-
-- Report bugs using our [Bug Report template](.github/ISSUE_TEMPLATE/bug_report.md)
-- Suggest improvements using our [Feature Request template](.github/ISSUE_TEMPLATE/feature_request.md)
-- Review our [Security Policy](SECURITY.md) and [Changelog](CHANGELOG.md)
+- **Name:** Praise Masunga (`PraiseTechzw`)
+- **WhatsApp:** [`+263 78 622 3289`](https://wa.me/263786223289)
+- **GitHub:** [github.com/PraiseTechzw/netindicator](https://github.com/PraiseTechzw/netindicator)
 
 ---
 
-## 📄 License
+## 🤝 Contributing & License
 
-Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
-
-<div align="center">
-Made with care by <strong>PraiseTechzw</strong>
-</div>
+- Read [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), and [SECURITY.md](SECURITY.md).
+- Report issues via [Bug Report](.github/ISSUE_TEMPLATE/bug_report.md) or [Feature Request](.github/ISSUE_TEMPLATE/feature_request.md).
+- Licensed under the **MIT License** — see [LICENSE](LICENSE).

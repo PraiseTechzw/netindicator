@@ -58,6 +58,8 @@ import com.praisetechzw.netindicator.ui.components.NeumorphicIconWell
 import com.praisetechzw.netindicator.ui.components.NeumorphicInsetWell
 import com.praisetechzw.netindicator.ui.components.NeumorphicMetricTile
 import com.praisetechzw.netindicator.ui.components.NeumorphicSplitBar
+import com.praisetechzw.netindicator.ui.components.NeumorphicSplitDonut
+import com.praisetechzw.netindicator.ui.components.NeumorphicUsageBarChart
 import com.praisetechzw.netindicator.ui.theme.LocalNeumorphicColors
 import com.praisetechzw.netindicator.ui.theme.MobileAccent
 import com.praisetechzw.netindicator.ui.theme.TelemetryDisplayStyle
@@ -69,6 +71,7 @@ import com.praisetechzw.netindicator.utils.FormatUtils
 @Composable
 fun UsageScreen(
     listState: LazyListState = rememberLazyListState(),
+    reducedMotion: Boolean = false,
     onNavigateToHistory: () -> Unit = {},
     viewModel: UsageViewModel = hiltViewModel()
 ) {
@@ -112,7 +115,13 @@ fun UsageScreen(
                 if (todayUsage == null) {
                     EmptyTodayPlaceholder()
                 } else {
-                    TodaySplitCard(todayUsage!!)
+                    TodaySplitCard(todayUsage!!, reducedMotion = reducedMotion)
+                }
+            }
+
+            if (history.isNotEmpty()) {
+                item {
+                    NeumorphicUsageBarChart(days = history)
                 }
             }
 
@@ -262,7 +271,10 @@ private fun UsageDayDetailSheet(
 }
 
 @Composable
-private fun TodaySplitCard(usage: DailyUsageSummary) {
+private fun TodaySplitCard(
+    usage: DailyUsageSummary,
+    reducedMotion: Boolean = false
+) {
     val wifiTotal = usage.wifiRxBytes + usage.wifiTxBytes
     val mobileTotal = usage.mobileRxBytes + usage.mobileTxBytes
 
@@ -279,29 +291,29 @@ private fun TodaySplitCard(usage: DailyUsageSummary) {
                 NeumorphicIconWell(
                     icon = Icons.Default.DataUsage,
                     tint = MaterialTheme.colorScheme.primary,
-                    size = 50.dp,
-                    iconSize = 24.dp
+                    size = 46.dp,
+                    iconSize = 22.dp
                 )
                 Column {
                     Text(
-                        text = "TOTAL TODAY",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Today's Breakdown",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = FormatUtils.formatBytes(usage.totalDownloadBytes + usage.totalUploadBytes),
-                        style = TelemetryDisplayStyle,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "${usage.sessionCount} checks recorded",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            NeumorphicSplitBar(
+            NeumorphicSplitDonut(
                 wifiBytes = wifiTotal,
                 mobileBytes = mobileTotal,
-                wifiColor = WifiAccent,
-                mobileColor = MobileAccent,
-                height = 12.dp
+                reducedMotion = reducedMotion,
+                size = 180.dp
             )
 
             UsageSplitWell(

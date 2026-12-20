@@ -28,6 +28,11 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.SettingsEthernet
+import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -57,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praisetechzw.netindicator.domain.model.NetworkEvent
+import com.praisetechzw.netindicator.domain.model.NetworkType
 import com.praisetechzw.netindicator.navigation.components.FocusModeScaffold
 import com.praisetechzw.netindicator.navigation.components.rememberReducedMotion
 import com.praisetechzw.netindicator.ui.components.DestructiveActionSheet
@@ -325,6 +331,16 @@ fun HistoryScreen(
 
 @Composable
 private fun HistoryEventItem(event: NetworkEvent, formatter: SimpleDateFormat) {
+    val typeIcon = when (event.networkType) {
+        NetworkType.WIFI -> Icons.Rounded.Wifi
+        NetworkType.MOBILE_5G, NetworkType.MOBILE_4G, NetworkType.MOBILE_3G, NetworkType.MOBILE_2G ->
+            Icons.Rounded.SignalCellularAlt
+        NetworkType.ETHERNET -> Icons.Rounded.SettingsEthernet
+        NetworkType.NONE -> Icons.Rounded.WifiOff
+        NetworkType.UNKNOWN -> Icons.Rounded.Public
+    }
+    val typeTint = if (event.isConnected) MaterialTheme.colorScheme.primary else SignalBad
+
     NeumorphicCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 20.dp,
@@ -338,18 +354,30 @@ private fun HistoryEventItem(event: NetworkEvent, formatter: SimpleDateFormat) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                NeumorphicInsetWell(
-                    cornerRadius = 10.dp,
-                    depth = 2.dp,
-                    blur = 4.dp,
-                    contentPadding = 0.dp
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = event.networkType.name.replace("_", " "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    NeumorphicIconWell(
+                        icon = typeIcon,
+                        tint = typeTint,
+                        size = 36.dp,
+                        iconSize = 18.dp,
+                        inset = true
                     )
+                    NeumorphicInsetWell(
+                        cornerRadius = 10.dp,
+                        depth = 2.dp,
+                        blur = 4.dp,
+                        contentPadding = 0.dp
+                    ) {
+                        Text(
+                            text = event.networkType.name.replace("_", " "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = typeTint,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
                 Text(
                     text = formatter.format(Date(event.timestamp)),

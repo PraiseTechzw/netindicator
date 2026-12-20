@@ -18,12 +18,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SignalCellular4Bar
+import androidx.compose.material.icons.filled.VpnLock
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -237,18 +240,25 @@ fun DiagnosticsScreen(
 
             item {
                 DiagnosticInfoCard(
-                    title = "Foreground Thread State",
+                    title = "Foreground Engine State",
                     description = if (state.isServiceRunning) "Actively bound to OS limits" else "Engine halted cleanly",
-                    icon = Icons.Default.Settings,
+                    icon = Icons.Default.Memory,
                     statusColor = if (state.isServiceRunning) SignalExcellent else SignalFair
                 )
             }
 
             item {
+                val activeSensorIcon = when (state.networkState) {
+                    NetworkState.WIFI -> Icons.Default.Wifi
+                    NetworkState.MOBILE_DATA -> Icons.Default.SignalCellular4Bar
+                    NetworkState.VPN -> Icons.Default.VpnLock
+                    NetworkState.DISCONNECTED -> Icons.Default.WifiOff
+                    NetworkState.UNKNOWN -> Icons.Default.Wifi
+                }
                 DiagnosticInfoCard(
                     title = "Active Sensor Mode",
                     description = state.networkState.name.replace("_", " "),
-                    icon = Icons.Default.Wifi,
+                    icon = activeSensorIcon,
                     statusColor = if (state.networkState != NetworkState.DISCONNECTED &&
                         state.networkState != NetworkState.UNKNOWN
                     ) SignalExcellent else SignalBad

@@ -18,6 +18,9 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -232,8 +235,18 @@ fun MainScreen(
             Screen.Settings.route -> listOf(
                 TabShortcut(
                     label = "Open Diagnostics",
-                    icon = Icons.Filled.Build,
+                    icon = Icons.Rounded.HealthAndSafety,
                     onClick = { navController.navigate(Screen.Diagnostics.route) }
+                ),
+                TabShortcut(
+                    label = "Help & FAQ",
+                    icon = Icons.Rounded.HelpOutline,
+                    onClick = { navController.navigate(Screen.Help.route) }
+                ),
+                TabShortcut(
+                    label = "About Developer",
+                    icon = Icons.Rounded.Person,
+                    onClick = { navController.navigate(Screen.About.route) }
                 )
             )
             else -> emptyList()
