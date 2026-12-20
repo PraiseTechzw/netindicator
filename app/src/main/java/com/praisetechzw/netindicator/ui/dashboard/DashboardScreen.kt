@@ -3,9 +3,7 @@ package com.praisetechzw.netindicator.ui.dashboard
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,26 +12,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SettingsEthernet
+import androidx.compose.material.icons.filled.SignalCellular4Bar
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,9 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -51,15 +38,22 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praisetechzw.netindicator.domain.model.DailyUsageSummary
-import com.praisetechzw.netindicator.engine.NetworkSpeed
 import com.praisetechzw.netindicator.engine.NetworkState
 import com.praisetechzw.netindicator.engine.SpeedFormatter
 import com.praisetechzw.netindicator.engine.service.ServiceController
 import com.praisetechzw.netindicator.navigation.components.CollapsingTabScaffold
 import com.praisetechzw.netindicator.navigation.components.LocalFloatingBarBottomPadding
 import com.praisetechzw.netindicator.navigation.components.NavMotionTokens
+import com.praisetechzw.netindicator.ui.components.NeumorphicButton
+import com.praisetechzw.netindicator.ui.components.NeumorphicCard
+import com.praisetechzw.netindicator.ui.components.NeumorphicIconWell
+import com.praisetechzw.netindicator.ui.components.NeumorphicInsetWell
+import com.praisetechzw.netindicator.ui.components.NeumorphicMetricTile
+import com.praisetechzw.netindicator.ui.components.NeumorphicPulseDot
+import com.praisetechzw.netindicator.ui.components.NeumorphicSpeedGauge
 import com.praisetechzw.netindicator.ui.theme.SignalBad
 import com.praisetechzw.netindicator.ui.theme.SignalExcellent
+import com.praisetechzw.netindicator.ui.theme.TelemetryMediumStyle
 import com.praisetechzw.netindicator.utils.FormatUtils
 
 @Composable
@@ -71,31 +65,66 @@ fun DashboardScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val bottomPadding = LocalFloatingBarBottomPadding.current
+    val serviceController = remember(context) { ServiceController(context) }
 
-    // Abstracting out manual intent bindings cleanly to the unified controller
-    val serviceController = remember { ServiceController(context) }
+    val isConnected = uiState.networkState != NetworkState.DISCONNECTED &&
+        uiState.networkState != NetworkState.UNKNOWN
 
     CollapsingTabScaffold(
-        title = "NetPulse Dashboard",
-        subtitle = "Real-time bandwidth precision"
+        title = "NetPulse",
+        subtitle = "Real-time bandwidth instrument"
     ) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
+                start = 18.dp,
+                end = 18.dp,
                 top = 8.dp,
                 bottom = bottomPadding
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
-                ConnectionStatusCard(uiState.networkState, reducedMotion = reducedMotion)
+                ConnectionStatusCard(
+                    state = uiState.networkState,
+                    isMonitoring = uiState.isMonitoring,
+                    reducedMotion = reducedMotion
+                )
             }
 
             item {
-                SpeedTelemetryCard(uiState.currentSpeed)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    NeumorphicSpeedGauge(
+                        speedBytesPerSec = uiState.currentSpeed.totalBytesPerSec,
+                        formattedSpeed = SpeedFormatter.formatSpeed(uiState.currentSpeed.totalBytesPerSec),
+                        isActive = isConnected && uiState.isMonitoring,
+                        reducedMotion = reducedMotion,
+                        diameter = 232.dp
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        NeumorphicMetricTile(
+                            label = "↓ Download",
+                            value = SpeedFormatter.formatSpeed(uiState.currentSpeed.downloadBytesPerSec),
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        NeumorphicMetricTile(
+                            label = "↑ Upload",
+                            value = SpeedFormatter.formatSpeed(uiState.currentSpeed.uploadBytesPerSec),
+                            accentColor = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
 
             item {
@@ -103,12 +132,23 @@ fun DashboardScreen(
             }
 
             item {
-                ServiceControlAction(
-                    isMonitoring = uiState.isMonitoring,
-                    onToggle = {
+                NeumorphicButton(
+                    text = if (uiState.isMonitoring) "Stop Telemetry Engine" else "Start Deep Monitoring",
+                    icon = if (uiState.isMonitoring) Icons.Default.Stop else Icons.Default.PlayArrow,
+                    accentColor = if (uiState.isMonitoring) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    filledAccent = true,
+                    reducedMotion = reducedMotion,
+                    onClick = {
                         if (uiState.isMonitoring) serviceController.stopMonitoring()
                         else serviceController.startMonitoring()
-                    }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("service_toggle_button")
                 )
             }
         }
@@ -118,223 +158,139 @@ fun DashboardScreen(
 @Composable
 private fun ConnectionStatusCard(
     state: NetworkState,
+    isMonitoring: Boolean,
     reducedMotion: Boolean
 ) {
     val isConnected = state != NetworkState.DISCONNECTED && state != NetworkState.UNKNOWN
-
-    val animatedColor by animateColorAsState(
+    val statusColor by animateColorAsState(
         targetValue = if (isConnected) SignalExcellent else SignalBad,
         animationSpec = if (reducedMotion) snap() else tween(NavMotionTokens.StatusDotMs),
         label = "status_color"
     )
 
-    ElevatedCard(
+    val adapterIcon = when {
+        state == NetworkState.WIFI -> Icons.Filled.Wifi
+        state == NetworkState.DISCONNECTED -> Icons.Filled.WifiOff
+        state.name.contains("MOBILE") || state.name.contains("CELL") -> Icons.Filled.SignalCellular4Bar
+        else -> Icons.Filled.SettingsEthernet
+    }
+
+    NeumorphicCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp)
+        cornerRadius = 26.dp,
+        contentPadding = 18.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.colorScheme.secondaryContainer
-                        )
-                    )
-                )
-                .padding(24.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .background(animatedColor)
-                    )
-                    Text(
-                        text = if (isConnected) "Line Active" else "Offline",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                val icon = when (state) {
-                    NetworkState.WIFI -> Icons.Filled.Wifi
-                    NetworkState.DISCONNECTED -> Icons.Filled.WifiOff
-                    else -> Icons.Filled.SettingsEthernet
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = "Adapter type",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                NeumorphicIconWell(
+                    icon = adapterIcon,
+                    tint = if (isConnected) MaterialTheme.colorScheme.primary else SignalBad,
+                    size = 50.dp,
+                    iconSize = 24.dp,
+                    inset = !isConnected,
+                    contentDescription = "Network adapter"
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        NeumorphicPulseDot(
+                            color = statusColor,
+                            isPulsing = isConnected && isMonitoring,
+                            reducedMotion = reducedMotion
+                        )
+                        Text(
+                            text = if (isConnected) "Line Active" else "Offline",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                     Text(
                         text = state.name.replace("_", " "),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        fontWeight = FontWeight.Medium
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp)
                     )
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun SpeedTelemetryCard(speed: NetworkSpeed) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
-        ) {
-            Text(
-                text = "Total Throughput",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-            )
-            Text(
-                text = SpeedFormatter.formatSpeed(speed.totalBytesPerSec),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+            NeumorphicInsetWell(
+                cornerRadius = 14.dp,
+                depth = 2.5.dp,
+                blur = 5.dp,
+                contentPadding = 0.dp
             ) {
-                SpeedMetricData(
-                    label = "Download",
-                    value = SpeedFormatter.formatSpeed(speed.downloadBytesPerSec),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                SpeedMetricData(
-                    label = "Upload",
-                    value = SpeedFormatter.formatSpeed(speed.uploadBytesPerSec),
-                    color = MaterialTheme.colorScheme.tertiary
+                Text(
+                    text = if (isMonitoring) "LIVE" else "PAUSED",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isMonitoring) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SpeedMetricData(label: String, value: String, color: Color) {
-    Column {
-        Text(
-            text = label, 
-            style = MaterialTheme.typography.labelMedium, 
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-        )
-        Text(
-            text = value, 
-            style = MaterialTheme.typography.titleLarge, 
-            fontWeight = FontWeight.Bold, 
-            color = color
-        )
     }
 }
 
 @Composable
 private fun DailyUsageCard(usagePattern: DailyUsageSummary?) {
-    Card(
+    val totalFormatted = if (usagePattern == null) "0 B"
+    else FormatUtils.formatBytes(usagePattern.totalDownloadBytes + usagePattern.totalUploadBytes)
+
+    NeumorphicCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        cornerRadius = 24.dp,
+        contentPadding = 18.dp
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.DataUsage,
-                    contentDescription = null,
+                NeumorphicIconWell(
+                    icon = Icons.Default.DataUsage,
                     tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(28.dp)
+                    size = 46.dp,
+                    iconSize = 22.dp,
+                    inset = true
                 )
-                Spacer(Modifier.width(12.dp))
-                Column {
+                Spacer(Modifier.width(14.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Today's Usage", 
+                        text = "Today's Usage",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Wi-Fi + Cellular bounds", 
+                        text = "Wi-Fi + Cellular combined",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            
-            val mappedPayload = if (usagePattern == null) "0 B" 
-                else FormatUtils.formatBytes(usagePattern.totalDownloadBytes + usagePattern.totalUploadBytes)
 
-            Text(
-                text = mappedPayload,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            NeumorphicInsetWell(
+                cornerRadius = 14.dp,
+                depth = 2.5.dp,
+                blur = 5.dp,
+                contentPadding = 0.dp
+            ) {
+                Text(
+                    text = totalFormatted,
+                    style = TelemetryMediumStyle,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
         }
-    }
-}
-
-// Properly imported the width modifier
-
-    
-@Composable
-private fun ServiceControlAction(
-    isMonitoring: Boolean,
-    onToggle: () -> Unit
-) {
-    Button(
-        onClick = onToggle,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .testTag("service_toggle_button"),
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isMonitoring) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-        )
-    ) {
-        Icon(
-            imageVector = if (isMonitoring) Icons.Default.Stop else Icons.Default.PlayArrow,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = if (isMonitoring) "Stop Telemetry Engine" else "Start Deep Monitoring",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
     }
 }

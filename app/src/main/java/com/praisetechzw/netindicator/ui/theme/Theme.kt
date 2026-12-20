@@ -9,8 +9,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -34,6 +34,12 @@ private val LightColorScheme = lightColorScheme(
     onSurface = OnSurfaceLight,
     surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = OnSurfaceVariantLight,
+    surfaceContainer = NeuBaseLight,
+    surfaceContainerHigh = NeuSurfaceElevatedLight,
+    surfaceContainerHighest = NeuInsetLight,
+    surfaceContainerLow = NeuBaseLight,
+    surfaceContainerLowest = NeuBaseLight,
+    outlineVariant = OutlineVariantLight,
     error = ErrorLight,
     onError = OnErrorLight
 )
@@ -57,6 +63,12 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = OnSurfaceDark,
     surfaceVariant = SurfaceVariantDark,
     onSurfaceVariant = OnSurfaceVariantDark,
+    surfaceContainer = NeuBaseDark,
+    surfaceContainerHigh = NeuSurfaceElevatedDark,
+    surfaceContainerHighest = NeuInsetDark,
+    surfaceContainerLow = NeuBaseDark,
+    surfaceContainerLowest = NeuBaseDark,
+    outlineVariant = OutlineVariantDark,
     error = ErrorDark,
     onError = OnErrorDark
 )
@@ -64,16 +76,30 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun NetIndicatorTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val neuColors = if (darkTheme) DarkNeumorphicColors else LightNeumorphicColors
+    val baseScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+
+    // When dynamic color is enabled on Android 12+, harmonize accent tones while
+    // keeping our matte neumorphic surface/shadow luminance ratios intact.
+    val colorScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val context = LocalContext.current
+        val dynamic = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        baseScheme.copy(
+            primary = dynamic.primary,
+            onPrimary = dynamic.onPrimary,
+            primaryContainer = dynamic.primaryContainer,
+            onPrimaryContainer = dynamic.onPrimaryContainer,
+            secondary = dynamic.secondary,
+            onSecondary = dynamic.onSecondary,
+            secondaryContainer = dynamic.secondaryContainer,
+            onSecondaryContainer = dynamic.onSecondaryContainer,
+            tertiary = dynamic.tertiary
+        )
+    } else {
+        baseScheme
     }
 
     val view = LocalView.current
@@ -86,9 +112,11 @@ fun NetIndicatorTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = NetIndicatorTypography,
-        content = content
-    )
+    CompositionLocalProvider(LocalNeumorphicColors provides neuColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = NetIndicatorTypography,
+            content = content
+        )
+    }
 }

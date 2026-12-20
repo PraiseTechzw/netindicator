@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -28,10 +27,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.praisetechzw.netindicator.ui.components.NeumorphicIconWell
+import com.praisetechzw.netindicator.ui.theme.LocalNeumorphicColors
 
 /**
- * Shared scaffold for root tabs featuring a collapsing M3 LargeTopAppBar chained with the
- * floating pill's nested scroll controller so both react seamlessly together.
+ * Shared scaffold for root tabs featuring a collapsing M3 LargeTopAppBar seamlessly
+ * tinted to the matte neumorphic slab and chained with the floating pill scroll controller.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,6 +42,7 @@ fun CollapsingTabScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable () -> Unit
 ) {
+    val neu = LocalNeumorphicColors.current
     val tabBarNestedScroll = LocalTabBarNestedScroll.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
@@ -49,7 +51,7 @@ fun CollapsingTabScaffold(
             .fillMaxSize()
             .nestedScroll(tabBarNestedScroll)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = neu.base,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             LargeTopAppBar(
@@ -77,8 +79,8 @@ fun CollapsingTabScaffold(
                 scrollBehavior = scrollBehavior,
                 windowInsets = WindowInsets.statusBars,
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    containerColor = neu.base,
+                    scrolledContainerColor = neu.surfaceElevated,
                     titleContentColor = MaterialTheme.colorScheme.onBackground
                 )
             )
@@ -102,7 +104,7 @@ fun CollapsingTabScaffold(
 }
 
 /**
- * Clean pinned TopAppBar with a 48dp+ Back affordance for Focus Mode destinations.
+ * Clean pinned TopAppBar with a raised neumorphic Back button for Focus Mode destinations.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,9 +113,11 @@ fun FocusModeScaffold(
     onNavigateBack: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    val neu = LocalNeumorphicColors.current
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = neu.base,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
@@ -122,23 +126,29 @@ fun FocusModeScaffold(
                         text = title,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 6.dp)
                     )
                 },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,
-                        modifier = Modifier.testTag("focus_back_button")
+                        modifier = Modifier
+                            .padding(start = 6.dp)
+                            .testTag("focus_back_button")
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        NeumorphicIconWell(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            size = 40.dp,
+                            iconSize = 20.dp,
                             contentDescription = "Back"
                         )
                     }
                 },
                 windowInsets = WindowInsets.statusBars,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = neu.base,
                     titleContentColor = MaterialTheme.colorScheme.onBackground
                 )
             )

@@ -72,6 +72,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.praisetechzw.netindicator.navigation.BottomNavItem
+import com.praisetechzw.netindicator.ui.components.neumorphicInset
+import com.praisetechzw.netindicator.ui.components.neumorphicRaised
+import com.praisetechzw.netindicator.ui.theme.LocalNeumorphicColors
 import kotlinx.coroutines.delay
 
 data class TabShortcut(
@@ -81,9 +84,9 @@ data class TabShortcut(
 )
 
 /**
- * Floating translucent pill navigation bar that compacts on scroll down, expands on scroll up,
- * animates Outlined/Filled icon transitions, shows meaningful badges, supports long-press
- * shortcuts, fires light haptics, and hides cleanly in Focus Mode.
+ * Floating neumorphic pill navigation bar that compacts on scroll down, expands on scroll up,
+ * animates Outlined/Filled icon transitions into a carved inset active well, shows meaningful
+ * badges, supports long-press shortcuts, fires light haptics, and hides cleanly in Focus Mode.
  */
 @Composable
 fun FloatingPillTabBar(
@@ -97,6 +100,8 @@ fun FloatingPillTabBar(
     onTabClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val neu = LocalNeumorphicColors.current
+
     val enterAnim = if (reducedMotion) {
         fadeIn(animationSpec = snap())
     } else {
@@ -122,14 +127,14 @@ fun FloatingPillTabBar(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
             val pillHeight by animateDpAsState(
-                targetValue = if (isCompact) 52.dp else 68.dp,
+                targetValue = if (isCompact) 54.dp else 70.dp,
                 animationSpec = if (reducedMotion) snap() else tween(
                     durationMillis = NavMotionTokens.PillCompactMs,
                     easing = FastOutSlowInEasing
@@ -137,20 +142,21 @@ fun FloatingPillTabBar(
                 label = "pill_height"
             )
 
-            Surface(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 460.dp)
                     .height(pillHeight)
+                    .neumorphicRaised(
+                        cornerRadius = 32.dp,
+                        elevation = 9.dp,
+                        blur = 18.dp,
+                        neuColors = neu,
+                        surfaceColor = neu.surfaceElevated
+                    )
+                    .clip(RoundedCornerShape(32.dp))
                     .testTag("floating_pill_tab_bar"),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
-                tonalElevation = 6.dp,
-                shadowElevation = 8.dp,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                )
+                contentAlignment = Alignment.Center
             ) {
                 Row(
                     modifier = Modifier
@@ -193,6 +199,7 @@ private fun FloatingPillTabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val neu = LocalNeumorphicColors.current
     val view = LocalView.current
     var showMenu by remember { mutableStateOf(false) }
 
@@ -217,7 +224,7 @@ private fun FloatingPillTabItem(
 
     val contentColor by animateColorAsState(
         targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onSecondaryContainer
+            MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
@@ -252,7 +259,7 @@ private fun FloatingPillTabItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = ripple(bounded = true),
@@ -281,12 +288,17 @@ private fun FloatingPillTabItem(
             verticalArrangement = Arrangement.Center
         ) {
             Box(contentAlignment = Alignment.Center) {
+                // Carved inset well indicates the active hardware tab
                 Box(
                     modifier = Modifier
-                        .size(width = if (isCompact) 44.dp else 52.dp, height = 30.dp)
+                        .size(width = if (isCompact) 48.dp else 54.dp, height = 32.dp)
                         .graphicsLayer { alpha = pillIndicatorAlpha }
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .neumorphicInset(
+                            cornerRadius = 16.dp,
+                            depth = 3.dp,
+                            blur = 6.dp,
+                            neuColors = neu
+                        )
                 )
 
                 BadgedBox(

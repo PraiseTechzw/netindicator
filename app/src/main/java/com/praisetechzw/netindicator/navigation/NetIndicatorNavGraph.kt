@@ -90,6 +90,7 @@ fun NetIndicatorNavGraph(
         composable(Screen.Settings.route) {
             SettingsScreen(
                 scrollState = scrollRegistry.settingsScrollState,
+                reducedMotion = reducedMotion,
                 onNavigateToDiagnostics = {
                     navController.navigate(Screen.Diagnostics.route)
                 }

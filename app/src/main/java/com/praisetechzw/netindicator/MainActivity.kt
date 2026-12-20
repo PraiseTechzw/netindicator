@@ -41,6 +41,9 @@ import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
+import androidx.compose.runtime.collectAsState
+import com.praisetechzw.netindicator.data.preferences.AppPreferencesDataSource
+import com.praisetechzw.netindicator.data.preferences.AppSettings
 import com.praisetechzw.netindicator.engine.NetworkState
 import com.praisetechzw.netindicator.engine.NetworkStateDetector
 import com.praisetechzw.netindicator.engine.service.ServiceController
@@ -68,16 +71,49 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var networkStateDetector: NetworkStateDetector
 
+    @Inject
+    lateinit var preferencesDataSource: AppPreferencesDataSource
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        splashScreen.setOnExitAnimationListener { splashViewProvider ->
+            val scaleSetting = try {
+                android.provider.Settings.Global.getFloat(
+                    contentResolver,
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f
+                )
+            } catch (_: Exception) {
+                1f
+            }
+
+            if (scaleSetting == 0f) {
+                splashViewProvider.remove()
+            } else {
+                val view = splashViewProvider.view
+                view.animate()
+                    .alpha(0f)
+                    .scaleX(1.04f)
+                    .scaleY(1.04f)
+                    .setDuration(240L)
+                    .withEndAction { splashViewProvider.remove() }
+                    .start()
+            }
+        }
+
         enableEdgeToEdge()
 
         // Start the high-performance background tracking engine
         ServiceController(applicationContext).startMonitoring()
 
         setContent {
-            NetIndicatorTheme {
+            val settings by preferencesDataSource.settingsFlow.collectAsState(initial = AppSettings())
+            NetIndicatorTheme(
+                darkTheme = settings.darkTheme,
+                dynamicColor = settings.dynamicColors
+            ) {
                 MainScreen(networkStateDetector = networkStateDetector)
                 RequestNotificationPermission()
             }

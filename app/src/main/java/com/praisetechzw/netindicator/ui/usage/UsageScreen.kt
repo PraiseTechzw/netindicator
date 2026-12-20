@@ -1,8 +1,6 @@
 package com.praisetechzw.netindicator.ui.usage
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,23 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.SignalCellular4Bar
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -46,6 +36,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praisetechzw.netindicator.domain.model.DailyUsageSummary
 import com.praisetechzw.netindicator.navigation.components.CollapsingTabScaffold
 import com.praisetechzw.netindicator.navigation.components.LocalFloatingBarBottomPadding
+import com.praisetechzw.netindicator.ui.components.NeumorphicCard
+import com.praisetechzw.netindicator.ui.components.NeumorphicIconWell
+import com.praisetechzw.netindicator.ui.components.NeumorphicInsetWell
+import com.praisetechzw.netindicator.ui.components.NeumorphicSplitBar
+import com.praisetechzw.netindicator.ui.theme.MobileAccent
+import com.praisetechzw.netindicator.ui.theme.TelemetryDisplayStyle
+import com.praisetechzw.netindicator.ui.theme.TelemetryMediumStyle
+import com.praisetechzw.netindicator.ui.theme.TelemetrySmallStyle
+import com.praisetechzw.netindicator.ui.theme.WifiAccent
 import com.praisetechzw.netindicator.utils.FormatUtils
 
 @Composable
@@ -64,10 +63,15 @@ fun UsageScreen(
         actions = {
             IconButton(
                 onClick = onNavigateToHistory,
-                modifier = Modifier.testTag("open_history_button")
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .testTag("open_history_button")
             ) {
-                Icon(
-                    imageVector = Icons.Default.History,
+                NeumorphicIconWell(
+                    icon = Icons.Default.History,
+                    tint = MaterialTheme.colorScheme.primary,
+                    size = 40.dp,
+                    iconSize = 20.dp,
                     contentDescription = "Open Event Log"
                 )
             }
@@ -77,12 +81,12 @@ fun UsageScreen(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
+                start = 18.dp,
+                end = 18.dp,
                 top = 8.dp,
                 bottom = bottomPadding
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item {
                 if (todayUsage == null) {
@@ -93,17 +97,33 @@ fun UsageScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "30-Day History",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(top = 6.dp, start = 4.dp)
                 )
             }
 
-            items(history.filter { it.date != todayUsage?.date }) { previousDay ->
-                HistoryRowItem(previousDay)
+            val previousDays = history.filter { it.date != todayUsage?.date }
+            if (previousDays.isEmpty()) {
+                item {
+                    NeumorphicInsetWell(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = 20.dp
+                    ) {
+                        Text(
+                            text = "Daily history rows will appear here as data accumulates.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                items(previousDays, key = { it.date }) { previousDay ->
+                    HistoryRowItem(previousDay)
+                }
             }
         }
     }
@@ -111,162 +131,173 @@ fun UsageScreen(
 
 @Composable
 private fun TodaySplitCard(usage: DailyUsageSummary) {
-    Card(
+    val wifiTotal = usage.wifiRxBytes + usage.wifiTxBytes
+    val mobileTotal = usage.mobileRxBytes + usage.mobileTxBytes
+
+    NeumorphicCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        cornerRadius = 26.dp,
+        contentPadding = 20.dp
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.DataUsage,
-                    contentDescription = null,
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                NeumorphicIconWell(
+                    icon = Icons.Default.DataUsage,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
+                    size = 50.dp,
+                    iconSize = 24.dp
                 )
-                Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Total Today",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        text = "TOTAL TODAY",
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = FormatUtils.formatBytes(usage.totalDownloadBytes + usage.totalUploadBytes),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Black,
+                        style = TelemetryDisplayStyle,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
-            Spacer(Modifier.height(16.dp))
+            NeumorphicSplitBar(
+                wifiBytes = wifiTotal,
+                mobileBytes = mobileTotal,
+                wifiColor = WifiAccent,
+                mobileColor = MobileAccent,
+                height = 12.dp
+            )
 
-            UsageSplitRow(
+            UsageSplitWell(
                 title = "Wi-Fi Data",
                 icon = Icons.Default.Wifi,
                 rxBytes = usage.wifiRxBytes,
                 txBytes = usage.wifiTxBytes,
-                iconTint = Color(0xFF10B981) // Emerald Green
+                iconTint = WifiAccent
             )
-            
-            Spacer(Modifier.height(16.dp))
-            
-            UsageSplitRow(
+
+            UsageSplitWell(
                 title = "Mobile Data",
                 icon = Icons.Default.SignalCellular4Bar,
                 rxBytes = usage.mobileRxBytes,
                 txBytes = usage.mobileTxBytes,
-                iconTint = Color(0xFFF59E0B) // Amber
+                iconTint = MobileAccent
             )
         }
     }
 }
 
 @Composable
-private fun UsageSplitRow(
+private fun UsageSplitWell(
     title: String,
     icon: ImageVector,
     rxBytes: Long,
     txBytes: Long,
     iconTint: Color
 ) {
-    Row(
+    NeumorphicInsetWell(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        cornerRadius = 18.dp,
+        depth = 3.dp,
+        blur = 6.dp,
+        contentPadding = 14.dp
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(iconTint.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                androidx.compose.material3.Icon(
-                    imageVector = icon,
-                    contentDescription = null,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NeumorphicIconWell(
+                    icon = icon,
                     tint = iconTint,
-                    modifier = Modifier.size(24.dp)
+                    size = 40.dp,
+                    iconSize = 20.dp
                 )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.width(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "↓ ${FormatUtils.formatBytes(rxBytes)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        text = "↑ ${FormatUtils.formatBytes(txBytes)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "↓ ${FormatUtils.formatBytes(rxBytes)}",
+                            style = TelemetrySmallStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "↑ ${FormatUtils.formatBytes(txBytes)}",
+                            style = TelemetrySmallStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
+
+            Text(
+                text = FormatUtils.formatBytes(rxBytes + txBytes),
+                style = TelemetryMediumStyle,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
-        
-        Text(
-            text = FormatUtils.formatBytes(rxBytes + txBytes),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Black,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
 @Composable
 private fun HistoryRowItem(usage: DailyUsageSummary) {
-    Card(
+    val wifiTotal = usage.wifiRxBytes + usage.wifiTxBytes
+    val mobileTotal = usage.mobileRxBytes + usage.mobileTxBytes
+
+    NeumorphicCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        cornerRadius = 20.dp,
+        elevation = 5.dp,
+        blur = 10.dp,
+        contentPadding = 16.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    text = usage.date,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
                     Text(
-                        text = "Wi-Fi: ${FormatUtils.formatBytes(usage.wifiRxBytes + usage.wifiTxBytes)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        text = usage.date,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        text = "Cell: ${FormatUtils.formatBytes(usage.mobileRxBytes + usage.mobileTxBytes)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = "Wi-Fi ${FormatUtils.formatBytes(wifiTotal)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = WifiAccent
+                        )
+                        Text(
+                            text = "Cell ${FormatUtils.formatBytes(mobileTotal)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MobileAccent
+                        )
+                    }
                 }
+                Text(
+                    text = FormatUtils.formatBytes(usage.totalDownloadBytes + usage.totalUploadBytes),
+                    style = TelemetryMediumStyle,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
-            Text(
-                text = FormatUtils.formatBytes(usage.totalDownloadBytes + usage.totalUploadBytes),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.primary
+            NeumorphicSplitBar(
+                wifiBytes = wifiTotal,
+                mobileBytes = mobileTotal,
+                wifiColor = WifiAccent,
+                mobileColor = MobileAccent,
+                height = 7.dp
             )
         }
     }
@@ -274,19 +305,31 @@ private fun HistoryRowItem(usage: DailyUsageSummary) {
 
 @Composable
 private fun EmptyTodayPlaceholder() {
-    Card(
+    NeumorphicInsetWell(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+        cornerRadius = 24.dp,
+        contentPadding = 24.dp
     ) {
-        Box(
-            modifier = Modifier.padding(24.dp).fillMaxWidth(),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            NeumorphicIconWell(
+                icon = Icons.Default.DataUsage,
+                tint = MaterialTheme.colorScheme.primary,
+                size = 54.dp,
+                iconSize = 26.dp
+            )
             Text(
-                text = "No recorded usage data today yet.\nActivate the engine to track.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                text = "No recorded usage today yet",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "Keep monitoring active to track Wi-Fi and cellular splits.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

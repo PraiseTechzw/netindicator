@@ -13,17 +13,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,6 +28,16 @@ import com.praisetechzw.netindicator.domain.model.DailyUsageSummary
 import com.praisetechzw.netindicator.domain.model.NetworkStats
 import com.praisetechzw.netindicator.navigation.components.CollapsingTabScaffold
 import com.praisetechzw.netindicator.navigation.components.LocalFloatingBarBottomPadding
+import com.praisetechzw.netindicator.ui.components.NeumorphicCard
+import com.praisetechzw.netindicator.ui.components.NeumorphicInsetWell
+import com.praisetechzw.netindicator.ui.components.NeumorphicMetricTile
+import com.praisetechzw.netindicator.ui.components.NeumorphicProgressBar
+import com.praisetechzw.netindicator.ui.components.NeumorphicSegmentedChip
+import com.praisetechzw.netindicator.ui.theme.SignalBad
+import com.praisetechzw.netindicator.ui.theme.SignalExcellent
+import com.praisetechzw.netindicator.ui.theme.SignalFair
+import com.praisetechzw.netindicator.ui.theme.TelemetryMediumStyle
+import com.praisetechzw.netindicator.ui.theme.TelemetrySmallStyle
 import com.praisetechzw.netindicator.utils.FormatUtils
 
 @Composable
@@ -46,31 +51,33 @@ fun StatsScreen(
     val bottomPadding = LocalFloatingBarBottomPadding.current
 
     CollapsingTabScaffold(
-        title = "Network Statistics",
-        subtitle = "$selectedRange-day summary"
+        title = "Statistics",
+        subtitle = "$selectedRange-day performance"
     ) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
+                start = 18.dp,
+                end = 18.dp,
                 top = 8.dp,
                 bottom = bottomPadding
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     listOf(7, 14, 30).forEach { days ->
-                        FilterChip(
+                        NeumorphicSegmentedChip(
+                            label = "${days}d",
                             selected = selectedRange == days,
                             onClick = { viewModel.selectRange(days) },
-                            label = { Text("${days}d") },
-                            modifier = Modifier.testTag("stats_range_${days}d")
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("stats_range_${days}d")
                         )
                     }
                 }
@@ -78,7 +85,16 @@ fun StatsScreen(
 
             if (uiState.isLoading) {
                 item {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    NeumorphicCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Calculating metrics...",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            NeumorphicProgressBar(progress = 0.55f)
+                        }
+                    }
                 }
             } else {
                 uiState.stats?.let { stats ->
@@ -89,22 +105,27 @@ fun StatsScreen(
             }
 
             item {
-                Spacer(Modifier.height(8.dp))
                 Text(
                     text = "Daily Summary (Last $selectedRange Days)",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(top = 4.dp, start = 4.dp)
                 )
             }
 
             if (dailyUsage.isEmpty()) {
                 item {
-                    Text(
-                        text = "No daily records yet.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                        modifier = Modifier.padding(top = 16.dp)
-                    )
+                    NeumorphicInsetWell(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = 22.dp
+                    ) {
+                        Text(
+                            text = "No daily records captured yet for this window.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             } else {
                 items(dailyUsage, key = { it.date }) { usage ->
@@ -117,94 +138,135 @@ fun StatsScreen(
 
 @Composable
 private fun GlobalStatsCard(stats: NetworkStats, rangeDays: Int) {
-    Card(
+    NeumorphicCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        cornerRadius = 26.dp,
+        contentPadding = 20.dp
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "$rangeDays-Day Overview",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                StatItem("Avg Download", FormatUtils.formatSpeed(stats.avgDownloadBps.toLong()), MaterialTheme.colorScheme.primary)
-                StatItem("Avg Upload", FormatUtils.formatSpeed(stats.avgUploadBps.toLong()), MaterialTheme.colorScheme.tertiary)
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "$rangeDays-Day Overview",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "${stats.uptimePercent}% uptime",
+                    style = TelemetrySmallStyle,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
 
-            Spacer(Modifier.height(12.dp))
+            NeumorphicProgressBar(
+                progress = (stats.uptimePercent / 100.0).toFloat().coerceIn(0f, 1f),
+                height = 10.dp,
+                startColor = SignalExcellent,
+                endColor = MaterialTheme.colorScheme.primary
+            )
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                StatItem("Avg Ping", FormatUtils.formatPing(stats.avgPingMs.toLong()), MaterialTheme.colorScheme.secondary)
-                StatItem("Est Uptime", "${stats.uptimePercent}%", MaterialTheme.colorScheme.secondary)
+            Spacer(Modifier.height(2.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                NeumorphicMetricTile(
+                    label = "Avg Down",
+                    value = FormatUtils.formatSpeed(stats.avgDownloadBps.toLong()),
+                    accentColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                NeumorphicMetricTile(
+                    label = "Avg Up",
+                    value = FormatUtils.formatSpeed(stats.avgUploadBps.toLong()),
+                    accentColor = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                NeumorphicMetricTile(
+                    label = "Avg Ping",
+                    value = FormatUtils.formatPing(stats.avgPingMs.toLong()),
+                    accentColor = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.weight(1f)
+                )
+                NeumorphicMetricTile(
+                    label = "Est. Uptime",
+                    value = "${stats.uptimePercent}%",
+                    accentColor = SignalExcellent,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun StatItem(label: String, value: String, color: Color) {
-    Column {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = color
-        )
-    }
-}
-
-@Composable
 private fun DailyUsageRow(usage: DailyUsageSummary) {
-    Card(
+    val pingColor = when {
+        usage.avgPingMs < 60 -> SignalExcellent
+        usage.avgPingMs < 150 -> SignalFair
+        else -> SignalBad
+    }
+
+    NeumorphicCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        cornerRadius = 20.dp,
+        elevation = 5.dp,
+        blur = 10.dp,
+        contentPadding = 16.dp
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = usage.date,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "${usage.sessionCount} checks",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
+
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "↓ ${FormatUtils.formatSpeed(usage.avgDownloadBps)}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TelemetrySmallStyle,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = "↑ ${FormatUtils.formatSpeed(usage.avgUploadBps)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.tertiary
+                    style = TelemetrySmallStyle,
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
+
+            NeumorphicInsetWell(
+                cornerRadius = 12.dp,
+                depth = 2.dp,
+                blur = 4.dp,
+                contentPadding = 0.dp
+            ) {
                 Text(
                     text = FormatUtils.formatPing(usage.avgPingMs),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.secondary
+                    style = TelemetryMediumStyle.copy(fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                    color = pingColor,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 )
             }
         }
