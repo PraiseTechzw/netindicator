@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,83 +24,106 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praisetechzw.netindicator.domain.model.DailyUsageSummary
 import com.praisetechzw.netindicator.domain.model.NetworkStats
+import com.praisetechzw.netindicator.navigation.components.CollapsingTabScaffold
+import com.praisetechzw.netindicator.navigation.components.LocalFloatingBarBottomPadding
 import com.praisetechzw.netindicator.utils.FormatUtils
 
 @Composable
 fun StatsScreen(
+    listState: LazyListState = rememberLazyListState(),
     viewModel: StatsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val dailyUsage by viewModel.dailyUsage.collectAsStateWithLifecycle()
+    val selectedRange by viewModel.selectedRangeDays.collectAsStateWithLifecycle()
+    val bottomPadding = LocalFloatingBarBottomPadding.current
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    CollapsingTabScaffold(
+        title = "Network Statistics",
+        subtitle = "$selectedRange-day summary"
     ) {
-        item {
-            Text(
-                text = "Network Statistics",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(Modifier.height(8.dp))
-        }
-
-        if (uiState.isLoading) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = bottomPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             item {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-        } else {
-            uiState.stats?.let { stats ->
-                item {
-                    GlobalStatsCard(stats)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    listOf(7, 14, 30).forEach { days ->
+                        FilterChip(
+                            selected = selectedRange == days,
+                            onClick = { viewModel.selectRange(days) },
+                            label = { Text("${days}d") },
+                            modifier = Modifier.testTag("stats_range_${days}d")
+                        )
+                    }
                 }
             }
-        }
 
-        item {
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = "Daily Summary (Last 14 Days)",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
+            if (uiState.isLoading) {
+                item {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            } else {
+                uiState.stats?.let { stats ->
+                    item {
+                        GlobalStatsCard(stats, selectedRange)
+                    }
+                }
+            }
 
-        if (dailyUsage.isEmpty()) {
             item {
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "No daily records yet.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                    modifier = Modifier.padding(top = 16.dp)
+                    text = "Daily Summary (Last $selectedRange Days)",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
-        } else {
-            items(dailyUsage, key = { it.date }) { usage ->
-                DailyUsageRow(usage)
+
+            if (dailyUsage.isEmpty()) {
+                item {
+                    Text(
+                        text = "No daily records yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                        modifier = Modifier.padding(top = 16.dp)
+                    )
+                }
+            } else {
+                items(dailyUsage, key = { it.date }) { usage ->
+                    DailyUsageRow(usage)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun GlobalStatsCard(stats: NetworkStats) {
+private fun GlobalStatsCard(stats: NetworkStats, rangeDays: Int) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "7-Day Overview",
+                text = "$rangeDays-Day Overview",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )

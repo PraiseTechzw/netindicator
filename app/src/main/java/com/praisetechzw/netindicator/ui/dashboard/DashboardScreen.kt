@@ -1,6 +1,7 @@
 package com.praisetechzw.netindicator.ui.dashboard
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -51,77 +55,76 @@ import com.praisetechzw.netindicator.engine.NetworkSpeed
 import com.praisetechzw.netindicator.engine.NetworkState
 import com.praisetechzw.netindicator.engine.SpeedFormatter
 import com.praisetechzw.netindicator.engine.service.ServiceController
+import com.praisetechzw.netindicator.navigation.components.CollapsingTabScaffold
+import com.praisetechzw.netindicator.navigation.components.LocalFloatingBarBottomPadding
+import com.praisetechzw.netindicator.navigation.components.NavMotionTokens
 import com.praisetechzw.netindicator.ui.theme.SignalBad
 import com.praisetechzw.netindicator.ui.theme.SignalExcellent
 import com.praisetechzw.netindicator.utils.FormatUtils
 
 @Composable
 fun DashboardScreen(
+    listState: LazyListState = rememberLazyListState(),
+    reducedMotion: Boolean = false,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    
+    val bottomPadding = LocalFloatingBarBottomPadding.current
+
     // Abstracting out manual intent bindings cleanly to the unified controller
     val serviceController = remember { ServiceController(context) }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    CollapsingTabScaffold(
+        title = "NetPulse Dashboard",
+        subtitle = "Real-time bandwidth precision"
     ) {
-        item {
-            HeaderSection()
-        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = bottomPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                ConnectionStatusCard(uiState.networkState, reducedMotion = reducedMotion)
+            }
 
-        item {
-            ConnectionStatusCard(uiState.networkState)
-        }
+            item {
+                SpeedTelemetryCard(uiState.currentSpeed)
+            }
 
-        item {
-            SpeedTelemetryCard(uiState.currentSpeed)
-        }
-        
-        item {
-            DailyUsageCard(uiState.todayUsage)
-        }
+            item {
+                DailyUsageCard(uiState.todayUsage)
+            }
 
-        item {
-            ServiceControlAction(
-                isMonitoring = uiState.isMonitoring,
-                onToggle = {
-                    if (uiState.isMonitoring) serviceController.stopMonitoring() 
-                    else serviceController.startMonitoring()
-                }
-            )
+            item {
+                ServiceControlAction(
+                    isMonitoring = uiState.isMonitoring,
+                    onToggle = {
+                        if (uiState.isMonitoring) serviceController.stopMonitoring()
+                        else serviceController.startMonitoring()
+                    }
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun HeaderSection() {
-    Column {
-        Text(
-            text = "NetPulse Dashboard",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Text(
-            text = "Real-time bandwidth precision",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-        )
-    }
-}
-
-@Composable
-private fun ConnectionStatusCard(state: NetworkState) {
+private fun ConnectionStatusCard(
+    state: NetworkState,
+    reducedMotion: Boolean
+) {
     val isConnected = state != NetworkState.DISCONNECTED && state != NetworkState.UNKNOWN
-    
+
     val animatedColor by animateColorAsState(
         targetValue = if (isConnected) SignalExcellent else SignalBad,
-        animationSpec = tween(600),
+        animationSpec = if (reducedMotion) snap() else tween(NavMotionTokens.StatusDotMs),
         label = "status_color"
     )
 
@@ -315,7 +318,8 @@ private fun ServiceControlAction(
         onClick = onToggle,
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .height(56.dp)
+            .testTag("service_toggle_button"),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isMonitoring) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary

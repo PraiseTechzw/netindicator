@@ -14,17 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DataUsage
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.SignalCellular4Bar
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,60 +38,73 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praisetechzw.netindicator.domain.model.DailyUsageSummary
+import com.praisetechzw.netindicator.navigation.components.CollapsingTabScaffold
+import com.praisetechzw.netindicator.navigation.components.LocalFloatingBarBottomPadding
 import com.praisetechzw.netindicator.utils.FormatUtils
 
 @Composable
 fun UsageScreen(
+    listState: LazyListState = rememberLazyListState(),
+    onNavigateToHistory: () -> Unit = {},
     viewModel: UsageViewModel = hiltViewModel()
 ) {
     val todayUsage by viewModel.todayUsage.collectAsStateWithLifecycle()
     val history by viewModel.recentHistory.collectAsStateWithLifecycle()
+    val bottomPadding = LocalFloatingBarBottomPadding.current
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            Text(
-                text = "Data Tracker",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "Track your Wi-Fi and Cellular splits securely.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        item {
-            if (todayUsage == null) {
-                EmptyTodayPlaceholder()
-            } else {
-                TodaySplitCard(todayUsage!!)
+    CollapsingTabScaffold(
+        title = "Data Tracker",
+        subtitle = "Wi-Fi and Cellular splits",
+        actions = {
+            IconButton(
+                onClick = onNavigateToHistory,
+                modifier = Modifier.testTag("open_history_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.History,
+                    contentDescription = "Open Event Log"
+                )
             }
         }
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = bottomPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                if (todayUsage == null) {
+                    EmptyTodayPlaceholder()
+                } else {
+                    TodaySplitCard(todayUsage!!)
+                }
+            }
 
-        item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "30-Day History",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
+            item {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "30-Day History",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
 
-        items(history.filter { it.date != todayUsage?.date }) { previousDay ->
-            HistoryRowItem(previousDay)
+            items(history.filter { it.date != todayUsage?.date }) { previousDay ->
+                HistoryRowItem(previousDay)
+            }
         }
     }
 }

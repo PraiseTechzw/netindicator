@@ -1,10 +1,26 @@
 package com.praisetechzw.netindicator.navigation
 
 sealed class Screen(val route: String) {
-    object Dashboard : Screen("dashboard")
-    object History : Screen("history")
-    object Stats : Screen("stats")
-    object Settings : Screen("settings")
-    object Usage : Screen("usage")
-    object Diagnostics : Screen("diagnostics")
+    data object Dashboard : Screen("dashboard")
+    data object History : Screen("history")
+    data object Stats : Screen("stats")
+    data object Settings : Screen("settings")
+    data object Usage : Screen("usage")
+    data object Diagnostics : Screen("diagnostics")
+
+    companion object {
+        val focusModeRoutes: Set<String> = setOf(
+            Diagnostics.route,
+            History.route
+        )
+
+        fun isFocusMode(route: String?): Boolean = route != null && route in focusModeRoutes
+
+        /** Maps nested Focus Mode destinations back to the tab that owns them. */
+        fun parentTabRoute(route: String?): String? = when (route) {
+            Diagnostics.route -> Settings.route
+            History.route -> Usage.route
+            else -> route
+        }
+    }
 }

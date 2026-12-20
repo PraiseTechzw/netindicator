@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,16 +49,19 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praisetechzw.netindicator.engine.NetworkState
+import com.praisetechzw.netindicator.navigation.components.FocusModeScaffold
 import com.praisetechzw.netindicator.ui.theme.SignalBad
 import com.praisetechzw.netindicator.ui.theme.SignalExcellent
 import com.praisetechzw.netindicator.ui.theme.SignalFair
 
 @Composable
 fun DiagnosticsScreen(
+    onNavigateBack: () -> Unit = {},
     viewModel: DiagnosticsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // Trigger explicit system checks dynamically when the user lands on the page mapping settings bounds.
     DisposableEffect(Unit) {
@@ -63,28 +69,30 @@ fun DiagnosticsScreen(
         onDispose { }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    FocusModeScaffold(
+        title = "System Diagnostics",
+        onNavigateBack = onNavigateBack
     ) {
-        item {
-            Text(
-                text = "System Diagnostics",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "Troubleshoot background restrictions blocking monitoring limits.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = navBarBottom + 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Text(
+                    text = "Troubleshoot background restrictions blocking monitoring limits.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                )
+            }
 
-        item {
-            DiagnosticSectionHeader("Critical Permissions")
+            item {
+                DiagnosticSectionHeader("Critical Permissions")
             
             DiagnosticItemCard(
                 title = "Notification Visibility",
@@ -138,13 +146,14 @@ fun DiagnosticsScreen(
             Spacer(modifier = Modifier.height(8.dp))
             DiagnosticSectionHeader("Hardware Bounds")
             
-            DiagnosticItemCard(
-                title = "${state.deviceManufacturer} ${state.deviceModel}",
-                description = "Android Version ${state.androidVersion}",
-                icon = Icons.Default.PhoneAndroid,
-                statusColor = Color.Gray,
-                onClick = null
-            )
+                DiagnosticItemCard(
+                    title = "${state.deviceManufacturer} ${state.deviceModel}",
+                    description = "Android Version ${state.androidVersion}",
+                    icon = Icons.Default.PhoneAndroid,
+                    statusColor = Color.Gray,
+                    onClick = null
+                )
+            }
         }
     }
 }
