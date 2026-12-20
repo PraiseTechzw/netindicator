@@ -40,6 +40,7 @@ fun CollapsingTabScaffold(
     title: String,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     val neu = LocalNeumorphicColors.current
@@ -53,6 +54,7 @@ fun CollapsingTabScaffold(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = neu.base,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = snackbarHost,
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -111,6 +113,8 @@ fun CollapsingTabScaffold(
 fun FocusModeScaffold(
     title: String,
     onNavigateBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     val neu = LocalNeumorphicColors.current
@@ -119,6 +123,7 @@ fun FocusModeScaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = neu.base,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = snackbarHost,
         topBar = {
             TopAppBar(
                 title = {
@@ -146,6 +151,7 @@ fun FocusModeScaffold(
                         )
                     }
                 },
+                actions = actions,
                 windowInsets = WindowInsets.statusBars,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = neu.base,

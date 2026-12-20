@@ -291,17 +291,12 @@ fun MainScreen(
 private fun RequestNotificationPermission() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val permissionState = rememberPermissionState(permission = Manifest.permission.POST_NOTIFICATIONS)
-        val lifecycleOwner = LocalLifecycleOwner.current
+        val hasRequestedOnce = remember { androidx.compose.runtime.mutableStateOf(false) }
 
-        DisposableEffect(lifecycleOwner) {
-            val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_START && !permissionState.status.isGranted) {
-                    permissionState.launchPermissionRequest()
-                }
-            }
-            lifecycleOwner.lifecycle.addObserver(observer)
-            onDispose {
-                lifecycleOwner.lifecycle.removeObserver(observer)
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            if (!hasRequestedOnce.value && !permissionState.status.isGranted) {
+                hasRequestedOnce.value = true
+                permissionState.launchPermissionRequest()
             }
         }
     }

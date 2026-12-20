@@ -29,6 +29,12 @@ class SettingsViewModel @Inject constructor(
     fun setStartOnBoot(enabled: Boolean) = viewModelScope.launch { prefs.setStartOnBoot(enabled) }
     fun setPingHost(host: String) = viewModelScope.launch { prefs.setPingHost(host) }
     fun setBandwidthUnit(unit: String) = viewModelScope.launch { prefs.setBandwidthUnit(unit) }
+    fun setStatusBarStyle(style: String) = viewModelScope.launch { prefs.setStatusBarStyle(style) }
+    fun setNotificationDisplayMode(mode: String) = viewModelScope.launch { prefs.setNotificationDisplayMode(mode) }
+    fun setHideWhenDisconnected(enabled: Boolean) = viewModelScope.launch { prefs.setHideWhenDisconnected(enabled) }
+    fun setCompactNotification(enabled: Boolean) = viewModelScope.launch { prefs.setCompactNotification(enabled) }
+    fun setPauseOnScreenOff(enabled: Boolean) = viewModelScope.launch { prefs.setPauseOnScreenOff(enabled) }
+    fun setRefreshIntervalMs(intervalMs: Long) = viewModelScope.launch { prefs.setRefreshIntervalMs(intervalMs) }
 
     fun clearAllData() = viewModelScope.launch {
         repository.clearAll()

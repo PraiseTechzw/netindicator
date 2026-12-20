@@ -155,11 +155,17 @@ private fun GlobalStatsCard(stats: NetworkStats, rangeDays: Int) {
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    text = "${stats.uptimePercent}% uptime",
-                    style = TelemetrySmallStyle,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${stats.uptimePercent}% uptime",
+                        style = TelemetrySmallStyle,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    com.praisetechzw.netindicator.ui.components.InfoTooltipIcon(
+                        tooltipText = "Estimated share of recorded checks with an active connection.",
+                        contentDescription = "About estimated uptime"
+                    )
+                }
             }
 
             NeumorphicProgressBar(

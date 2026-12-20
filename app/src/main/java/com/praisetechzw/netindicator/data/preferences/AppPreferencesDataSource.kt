@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,7 +26,13 @@ data class AppSettings(
     val pingHost: String = "8.8.8.8",
     val useMaterialYou: Boolean = true,
     val bandwidthUnit: String = "AUTO", // AUTO, KBPS, MBPS
-    val startOnBoot: Boolean = true
+    val startOnBoot: Boolean = true,
+    val statusBarStyle: String = "PILL_BADGE", // STACKED, PILL_BADGE, PULSE_BARS, DUAL_SPLIT, MINIMAL_ARC
+    val notificationDisplayMode: String = "UPLOAD_AND_DOWNLOAD",
+    val hideWhenDisconnected: Boolean = true,
+    val compactNotification: Boolean = true,
+    val pauseOnScreenOff: Boolean = true,
+    val refreshIntervalMs: Long = 1000L
 )
 
 @Singleton
@@ -42,6 +49,12 @@ class AppPreferencesDataSource @Inject constructor(
         private val KEY_USE_MATERIAL_YOU = booleanPreferencesKey("use_material_you")
         private val KEY_BANDWIDTH_UNIT = stringPreferencesKey("bandwidth_unit")
         private val KEY_START_ON_BOOT = booleanPreferencesKey("start_on_boot")
+        private val KEY_STATUS_BAR_STYLE = stringPreferencesKey("status_bar_style")
+        private val KEY_NOTIF_DISPLAY_MODE = stringPreferencesKey("notif_display_mode")
+        private val KEY_HIDE_DISCONNECTED = booleanPreferencesKey("hide_when_disconnected")
+        private val KEY_COMPACT_NOTIFICATION = booleanPreferencesKey("compact_notification")
+        private val KEY_PAUSE_SCREEN_OFF = booleanPreferencesKey("pause_on_screen_off")
+        private val KEY_REFRESH_INTERVAL_MS = longPreferencesKey("refresh_interval_ms")
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -54,7 +67,13 @@ class AppPreferencesDataSource @Inject constructor(
             pingHost = prefs[KEY_PING_HOST] ?: "8.8.8.8",
             useMaterialYou = prefs[KEY_USE_MATERIAL_YOU] ?: true,
             bandwidthUnit = prefs[KEY_BANDWIDTH_UNIT] ?: "AUTO",
-            startOnBoot = prefs[KEY_START_ON_BOOT] ?: true
+            startOnBoot = prefs[KEY_START_ON_BOOT] ?: true,
+            statusBarStyle = prefs[KEY_STATUS_BAR_STYLE] ?: "PILL_BADGE",
+            notificationDisplayMode = prefs[KEY_NOTIF_DISPLAY_MODE] ?: "UPLOAD_AND_DOWNLOAD",
+            hideWhenDisconnected = prefs[KEY_HIDE_DISCONNECTED] ?: true,
+            compactNotification = prefs[KEY_COMPACT_NOTIFICATION] ?: true,
+            pauseOnScreenOff = prefs[KEY_PAUSE_SCREEN_OFF] ?: true,
+            refreshIntervalMs = (prefs[KEY_REFRESH_INTERVAL_MS] ?: 1000L).coerceIn(1000L, 5000L)
         )
     }
 
@@ -92,5 +111,29 @@ class AppPreferencesDataSource @Inject constructor(
 
     suspend fun setStartOnBoot(enabled: Boolean) {
         context.dataStore.edit { it[KEY_START_ON_BOOT] = enabled }
+    }
+
+    suspend fun setStatusBarStyle(style: String) {
+        context.dataStore.edit { it[KEY_STATUS_BAR_STYLE] = style }
+    }
+
+    suspend fun setNotificationDisplayMode(mode: String) {
+        context.dataStore.edit { it[KEY_NOTIF_DISPLAY_MODE] = mode }
+    }
+
+    suspend fun setHideWhenDisconnected(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_HIDE_DISCONNECTED] = enabled }
+    }
+
+    suspend fun setCompactNotification(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_COMPACT_NOTIFICATION] = enabled }
+    }
+
+    suspend fun setPauseOnScreenOff(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_PAUSE_SCREEN_OFF] = enabled }
+    }
+
+    suspend fun setRefreshIntervalMs(intervalMs: Long) {
+        context.dataStore.edit { it[KEY_REFRESH_INTERVAL_MS] = intervalMs.coerceIn(1000L, 5000L) }
     }
 }

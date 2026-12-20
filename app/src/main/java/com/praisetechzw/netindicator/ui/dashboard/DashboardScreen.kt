@@ -1,8 +1,18 @@
 package com.praisetechzw.netindicator.ui.dashboard
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +27,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.DataUsage
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.SignalCellular4Bar
@@ -27,15 +39,22 @@ import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praisetechzw.netindicator.domain.model.DailyUsageSummary
 import com.praisetechzw.netindicator.engine.NetworkState
@@ -51,8 +70,12 @@ import com.praisetechzw.netindicator.ui.components.NeumorphicInsetWell
 import com.praisetechzw.netindicator.ui.components.NeumorphicMetricTile
 import com.praisetechzw.netindicator.ui.components.NeumorphicPulseDot
 import com.praisetechzw.netindicator.ui.components.NeumorphicSpeedGauge
+import com.praisetechzw.netindicator.ui.components.NeumorphicStaggeredReveal
+import com.praisetechzw.netindicator.ui.components.NeumorphicThroughputWave
+import com.praisetechzw.netindicator.ui.components.StatusBanner
 import com.praisetechzw.netindicator.ui.theme.SignalBad
 import com.praisetechzw.netindicator.ui.theme.SignalExcellent
+import com.praisetechzw.netindicator.ui.theme.SignalFair
 import com.praisetechzw.netindicator.ui.theme.TelemetryMediumStyle
 import com.praisetechzw.netindicator.utils.FormatUtils
 
@@ -60,15 +83,40 @@ import com.praisetechzw.netindicator.utils.FormatUtils
 fun DashboardScreen(
     listState: LazyListState = rememberLazyListState(),
     reducedMotion: Boolean = false,
+    onNavigateToDiagnostics: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val bottomPadding = LocalFloatingBarBottomPadding.current
     val serviceController = remember(context) { ServiceController(context) }
 
+    var notificationsEnabled by remember {
+        mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
+    }
+    var batteryOptimized by remember {
+        mutableStateOf(isBatteryOptimized(context))
+    }
+    var batteryBannerDismissed by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+                batteryOptimized = isBatteryOptimized(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val isConnected = uiState.networkState != NetworkState.DISCONNECTED &&
         uiState.networkState != NetworkState.UNKNOWN
+
+    val showNotificationBanner = !notificationsEnabled
+    val showBatteryBanner = notificationsEnabled && batteryOptimized && !batteryBannerDismissed
+    val showOfflineBanner = !isConnected && uiState.networkState != NetworkState.UNKNOWN
 
     CollapsingTabScaffold(
         title = "NetPulse",
@@ -86,73 +134,154 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
-                ConnectionStatusCard(
-                    state = uiState.networkState,
-                    isMonitoring = uiState.isMonitoring,
-                    reducedMotion = reducedMotion
-                )
-            }
-
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                AnimatedVisibility(
+                    visible = showNotificationBanner || showBatteryBanner || showOfflineBanner,
+                    enter = if (reducedMotion) fadeIn(snap()) else
+                        expandVertically(tween(NavMotionTokens.PillCompactMs)) + fadeIn(tween(NavMotionTokens.PillCompactMs)),
+                    exit = if (reducedMotion) fadeOut(snap()) else
+                        shrinkVertically(tween(NavMotionTokens.PillCompactMs)) + fadeOut(tween(NavMotionTokens.IconTransitionMs))
                 ) {
-                    NeumorphicSpeedGauge(
-                        speedBytesPerSec = uiState.currentSpeed.totalBytesPerSec,
-                        formattedSpeed = SpeedFormatter.formatSpeed(uiState.currentSpeed.totalBytesPerSec),
-                        isActive = isConnected && uiState.isMonitoring,
-                        reducedMotion = reducedMotion,
-                        diameter = 232.dp
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        NeumorphicMetricTile(
-                            label = "↓ Download",
-                            value = SpeedFormatter.formatSpeed(uiState.currentSpeed.downloadBytesPerSec),
-                            accentColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        NeumorphicMetricTile(
-                            label = "↑ Upload",
-                            value = SpeedFormatter.formatSpeed(uiState.currentSpeed.uploadBytesPerSec),
-                            accentColor = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.weight(1f)
-                        )
+                    when {
+                        showNotificationBanner -> {
+                            StatusBanner(
+                                title = "Notifications are turned off",
+                                message = "Allow notifications so live speed can appear in your status bar.",
+                                icon = Icons.Default.NotificationsOff,
+                                accentColor = SignalBad,
+                                actionLabel = "Enable",
+                                onAction = {
+                                    val intent = Intent().apply {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                            action = Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        } else {
+                                            action = Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+                                            data = Uri.fromParts("package", context.packageName, null)
+                                        }
+                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                    }
+                                    context.startActivity(intent)
+                                },
+                                testTag = "banner_notifications_disabled"
+                            )
+                        }
+                        showBatteryBanner -> {
+                            StatusBanner(
+                                title = "Battery optimization active",
+                                message = "Android may pause background speed updates while idle.",
+                                icon = Icons.Default.BatteryAlert,
+                                accentColor = SignalFair,
+                                actionLabel = "Fix",
+                                onAction = onNavigateToDiagnostics,
+                                onDismiss = { batteryBannerDismissed = true },
+                                testTag = "banner_battery_optimized"
+                            )
+                        }
+                        showOfflineBanner -> {
+                            StatusBanner(
+                                title = "You're offline",
+                                message = "Live speed readings will resume automatically when reconnected.",
+                                icon = Icons.Default.WifiOff,
+                                accentColor = SignalBad,
+                                testTag = "banner_offline"
+                            )
+                        }
                     }
                 }
             }
 
             item {
-                DailyUsageCard(uiState.todayUsage)
+                NeumorphicStaggeredReveal(index = 0, reducedMotion = reducedMotion) {
+                    ConnectionStatusCard(
+                        state = uiState.networkState,
+                        isMonitoring = uiState.isMonitoring,
+                        reducedMotion = reducedMotion
+                    )
+                }
             }
 
             item {
-                NeumorphicButton(
-                    text = if (uiState.isMonitoring) "Stop Telemetry Engine" else "Start Deep Monitoring",
-                    icon = if (uiState.isMonitoring) Icons.Default.Stop else Icons.Default.PlayArrow,
-                    accentColor = if (uiState.isMonitoring) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                    filledAccent = true,
-                    reducedMotion = reducedMotion,
-                    onClick = {
-                        if (uiState.isMonitoring) serviceController.stopMonitoring()
-                        else serviceController.startMonitoring()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("service_toggle_button")
-                )
+                NeumorphicStaggeredReveal(index = 1, reducedMotion = reducedMotion) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        NeumorphicSpeedGauge(
+                            speedBytesPerSec = uiState.currentSpeed.totalBytesPerSec,
+                            formattedSpeed = SpeedFormatter.formatSpeed(uiState.currentSpeed.totalBytesPerSec),
+                            isActive = isConnected && uiState.isMonitoring,
+                            reducedMotion = reducedMotion,
+                            diameter = 232.dp
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            NeumorphicMetricTile(
+                                label = "↓ Download",
+                                value = SpeedFormatter.formatSpeed(uiState.currentSpeed.downloadBytesPerSec),
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            NeumorphicMetricTile(
+                                label = "↑ Upload",
+                                value = SpeedFormatter.formatSpeed(uiState.currentSpeed.uploadBytesPerSec),
+                                accentColor = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                NeumorphicStaggeredReveal(index = 2, reducedMotion = reducedMotion) {
+                    NeumorphicThroughputWave(
+                        samples = uiState.speedHistory,
+                        peakFormatted = SpeedFormatter.formatSpeed(uiState.peakSpeedBytesPerSec),
+                        isActive = isConnected && uiState.isMonitoring
+                    )
+                }
+            }
+
+            item {
+                NeumorphicStaggeredReveal(index = 3, reducedMotion = reducedMotion) {
+                    DailyUsageCard(uiState.todayUsage)
+                }
+            }
+
+            item {
+                NeumorphicStaggeredReveal(index = 4, reducedMotion = reducedMotion) {
+                    NeumorphicButton(
+                        text = if (uiState.isMonitoring) "Stop Telemetry Engine" else "Start Deep Monitoring",
+                        icon = if (uiState.isMonitoring) Icons.Default.Stop else Icons.Default.PlayArrow,
+                        accentColor = if (uiState.isMonitoring) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                        filledAccent = true,
+                        reducedMotion = reducedMotion,
+                        onClick = {
+                            if (uiState.isMonitoring) serviceController.stopMonitoring()
+                            else serviceController.startMonitoring()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("service_toggle_button")
+                    )
+                }
             }
         }
     }
+}
+
+private fun isBatteryOptimized(context: android.content.Context): Boolean {
+    val pm = context.getSystemService(android.content.Context.POWER_SERVICE) as? PowerManager
+        ?: return false
+    return !pm.isIgnoringBatteryOptimizations(context.packageName)
 }
 
 @Composable

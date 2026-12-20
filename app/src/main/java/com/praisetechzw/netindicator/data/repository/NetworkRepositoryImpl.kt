@@ -126,6 +126,10 @@ class NetworkRepositoryImpl @Inject constructor(
         dailyUsageDao.deleteOlderThan(cutoffDay)
     }
 
+    override suspend fun clearEvents() {
+        eventDao.deleteAll()
+    }
+
     override suspend fun clearAll() {
         eventDao.deleteAll()
         dailyUsageDao.deleteAll()

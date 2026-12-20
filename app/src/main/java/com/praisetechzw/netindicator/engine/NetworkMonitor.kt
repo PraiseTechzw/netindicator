@@ -1,40 +1,41 @@
 package com.praisetechzw.netindicator.engine
 
 /**
- * Data class holding real-time calculated network speed.
+ * Data class holding real-time calculated network speed and per-interface byte deltas.
  */
 data class NetworkSpeed(
     val downloadBytesPerSec: Long,
     val uploadBytesPerSec: Long,
     val totalBytesPerSec: Long,
     val rxDeltaBytes: Long = 0,
-    val txDeltaBytes: Long = 0
+    val txDeltaBytes: Long = 0,
+    val mobileRxDeltaBytes: Long = 0,
+    val mobileTxDeltaBytes: Long = 0
 )
 
 /**
  * Interface defining the contract for the core network speed monitor engine.
  */
 interface NetworkMonitor {
-    
-    /**
-     * Connects to the system APIs to begin monitoring.
-     * Starts emitting data via [speedFlow].
-     */
+
+    /** Connects to the system APIs to begin monitoring and emitting via [speedFlow]. */
     fun startMonitoring()
 
-    /**
-     * Halts calculation and disconnects.
-     */
+    /** Halts calculation and disconnects. */
     fun stopMonitoring()
-    
+
     /**
-     * Signals a network transport change, forcing the monitor to reset internally
-     * and avoid extreme byte deltas or crashes when OS hardware pointers drop.
+     * Signals an actual network transport transition, resetting baselines and clearing stale
+     * deltas so offline/handoff spikes never corrupt readings or daily usage.
      */
     fun onNetworkChanged()
-    
-    /**
-     * Flow of calculated network speeds, typically emitting once per second.
-     */
+
+    /** Updates polling cadence dynamically (e.g. 1s Fast, 2s Balanced, 3s Eco). */
+    fun setUpdateInterval(intervalMs: Long) {}
+
+    /** Pauses/resumes polling (e.g. when the screen turns off) to eliminate idle CPU drain. */
+    fun setPaused(paused: Boolean) {}
+
+    /** Flow of calculated network speeds. */
     val speedFlow: kotlinx.coroutines.flow.StateFlow<NetworkSpeed>
 }

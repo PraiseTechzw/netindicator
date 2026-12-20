@@ -29,6 +29,9 @@ interface NetworkRepository {
     /** Delete events older than [retentionDays] to manage storage. */
     suspend fun pruneOldData(retentionDays: Int)
 
+    /** Clear only historical network events without resetting daily usage totals. */
+    suspend fun clearEvents()
+
     /** Clear all stored data. */
     suspend fun clearAll()
 }

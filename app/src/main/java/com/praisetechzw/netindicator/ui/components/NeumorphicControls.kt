@@ -48,11 +48,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
@@ -249,7 +252,8 @@ fun NeumorphicSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    semanticsDescription: String = ""
 ) {
     val neu = LocalNeumorphicColors.current
     val accent = MaterialTheme.colorScheme.primary
@@ -265,6 +269,21 @@ fun NeumorphicSlider(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
+            .semantics {
+                if (semanticsDescription.isNotBlank()) {
+                    contentDescription = semanticsDescription
+                }
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = value,
+                    range = valueRange
+                )
+                setProgress { targetValue ->
+                    val clamped = targetValue.roundToInt().toFloat()
+                        .coerceIn(valueRange.start, valueRange.endInclusive)
+                    onValueChange(clamped)
+                    true
+                }
+            }
             .pointerInput(valueRange) {
                 detectTapGestures { offset ->
                     val thumbPx = with(density) { thumbSize.toPx() }

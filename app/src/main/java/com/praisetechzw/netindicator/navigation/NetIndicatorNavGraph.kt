@@ -70,7 +70,10 @@ fun NetIndicatorNavGraph(
         composable(Screen.Dashboard.route) {
             DashboardScreen(
                 listState = scrollRegistry.dashboardListState,
-                reducedMotion = reducedMotion
+                reducedMotion = reducedMotion,
+                onNavigateToDiagnostics = {
+                    navController.navigate(Screen.Diagnostics.route)
+                }
             )
         }
         composable(Screen.Usage.route) {
